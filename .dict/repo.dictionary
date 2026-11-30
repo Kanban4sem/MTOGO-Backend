@@ -42,3 +42,4 @@ reqps
 overlayfs
 openssl
 unrun
+loadtest

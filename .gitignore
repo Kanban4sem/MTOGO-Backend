@@ -35,3 +35,6 @@ src/main/resources/http/http-client.env.json
 .tt_cache
 
 _temp.token
+
+# === k6 load test summaries ===
+load-test/results/
