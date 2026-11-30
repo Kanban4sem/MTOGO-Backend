@@ -1,6 +1,6 @@
 # Coding Standards
 
-**Version:** 9.4 · **Date:** 2026-11-26
+**Version:** 10.0 · **Date:** 2026-11-30
 
 ## Overview
 
@@ -140,13 +140,13 @@ Errors are returned as [`ProblemDetail`](https://docs.spring.io/spring-framework
 
 ### Backend errors
 
-| Where                        | Does                                                                                                                                                                    |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Presentation**             | Validates the request shape with `@Valid`. Never builds error responses.                                                                                                |
-| **Domain**                   | Enforces business rules and throws `ApiException` subclasses.                                                                                                           |
-| **Data**                     | Does not catch persistence exceptions. Spring translates them to `DataAccessException`.                                                                                 |
-| **`GlobalExceptionHandler`** | Extends `ResponseEntityExceptionHandler`. Handles unexpected exceptions, adds `errorId` to 5xx responses and logs. Returns `403` when `@PreAuthorize` denies a request. |
-| **`SecurityConfig`**         | Returns `ProblemDetail` for `401`, and for `403` raised before a controller is reached.                                                                                 |
+| Where                        | Does                                                                                                                                                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Presentation**             | Validates the request shape with `@Valid`. Never builds error responses.                                                                                                                                                |
+| **Domain**                   | Enforces business rules and throws `ApiException` subclasses.                                                                                                                                                           |
+| **Data**                     | Does not catch persistence exceptions. Spring translates them to `DataAccessException`.                                                                                                                                 |
+| **`GlobalExceptionHandler`** | Extends `ResponseEntityExceptionHandler`. Handles unexpected exceptions, adds `errorId` to 5xx responses, adds `errors` to failed Bean Validation checks and logs. Returns `403` when `@PreAuthorize` denies a request. |
+| **`SecurityConfig`**         | Returns `ProblemDetail` for `401`, and for `403` raised before a controller is reached.                                                                                                                                 |
 
 | Exception                  | Status | Use when                                     |
 | -------------------------- | ------ | -------------------------------------------- |
@@ -156,7 +156,22 @@ Errors are returned as [`ProblemDetail`](https://docs.spring.io/spring-framework
 | `NotFoundException`        | 404    | The resource does not exist                  |
 | `ConflictException`        | 409    | The request conflicts with the current state |
 
-Failed `@Valid` checks become `400` automatically. Any other exception becomes a generic `500`.
+A request that breaks a Bean Validation rule gets `400` with Spring's `detail` and an `errors` array with one entry per broken rule, sorted by `field`. The `detail` is `Invalid request content.` for a `@Valid` request body and `Validation failure` for a constraint on a path, query or header parameter. `field` is the path in the request body with the JSON names Jackson reads and list indexes, or the parameter's name as the client sends it (`days`), and `message` is the rule's message. `field` is `null` for a rule on the whole body, such as a `@JsonIgnore` getter with `@AssertTrue`, or across several parameters, so put a rule that the client can fix at one field on that field:
+
+```json
+{
+  "status": 400,
+  "detail": "Invalid request content.",
+  "errors": [
+    {
+      "field": "tiers[1].scale.serviceFee",
+      "message": "must be less than or equal to 1000.00"
+    }
+  ]
+}
+```
+
+A `400` from an `ApiException` subclass keeps its own `detail` and has no `errors`. `ValidationProblemConfig` documents the response, as `ValidationProblemDTO`, on the `400` of every endpoint with a `@Valid` parameter or a constraint on a parameter, inside its type or on the method. Any other exception becomes a generic `500`.
 
 - All exceptions are unchecked.
 - **Keep the cause:** `new NotFoundException("Order not found with id: " + id, e)`.
@@ -386,3 +401,4 @@ The API documentation is generated from the code with springdoc-openapi. The spe
 | 9.2     | 2026-11-25 | `UserGateConfig` is the FeatureGate example, since the ordering flag is removed          | #44      |
 | 9.3     | 2026-11-25 | The FeatureGate example is restored from git, since the auth flag is removed             | #31      |
 | 9.4     | 2026-11-26 | `GlobalExceptionHandler` returns the `403` when `@PreAuthorize` denies a request         | #69      |
+| 10.0    | 2026-11-30 | A failed Bean Validation check names each broken rule in `errors`                        | #102     |

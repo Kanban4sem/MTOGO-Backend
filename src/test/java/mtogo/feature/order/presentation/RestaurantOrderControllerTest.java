@@ -74,10 +74,10 @@ class RestaurantOrderControllerTest extends OrderTestData
         }
     }
 
-    @ParameterizedTest(name = "[{index}] {2}")
-    @CsvFileSource(resources = "/testcases/order/restaurant-order-controller/update-status-fields.csv", numLinesToSkip = 1)
+    @ParameterizedTest(name = "[{index}] {3}")
+    @CsvFileSource(resources = "/testcases/order/restaurant-order-controller/update-status-fields.csv", numLinesToSkip = 1, nullValues = "NULL")
     @DisplayName("Update status - accepts only a status a restaurant sets and records it")
-    void updateStatusFields(String status, int expected, String reason)
+    void updateStatusFields(String status, int expected, String brokenField, String reason)
     {
         long restaurantId = restaurant("Kebab restaurant", true);
         long requesterId = restaurantManager(restaurantId);
@@ -101,6 +101,10 @@ class RestaurantOrderControllerTest extends OrderTestData
         } else
         {
             response.contentType("application/problem+json").body("status", is(expected));
+            if (brokenField != null)
+            {
+                response.body("errors.field", contains(brokenField));
+            }
             assertEquals("PLACED", readStatus(orderId));
             assertEquals(List.of("PLACED"), orderHistory(orderId));
         }
