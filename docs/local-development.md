@@ -51,6 +51,30 @@ On every startup the backend creates these users for each role whose seed passwo
 - **Existing users:** seeding never changes a user whose email already exists, including a customer who registered with a seeded email. It logs a warning and skips that user.
 - **Rotating a password:** delete the user, change the variable and restart.
 
+## Demo data
+
+The `demo` Spring profile seeds demo data, so the dashboard and the other views have something to show: 10 restaurants with menus, 25 customers, 8 delivery agents, 10 restaurant managers and about 2,500 orders over the last 365 days. Run it together with `local`:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local,demo
+```
+
+- **Seed passwords:** the demo data needs `SEED_CUSTOMER_PASSWORD` and `SEED_DELIVERY_AGENT_PASSWORD` in your `.env`. Without either, the backend seeds no demo data and logs which one is missing. Without `SEED_RESTAURANT_PASSWORD` it seeds the demo data without the demo restaurant managers, and a later start doesn't add them: reset the demo data with the password set. Set `SEED_ADMIN_PASSWORD` to see the dashboard as `admin@mtogo.example`.
+- **Once:** the first start with the profile seeds everything together and logs `Seeded the demo data with <n> orders in <s> seconds`. Later starts log `Skipped the demo data, because it is already present`, and never add, change or repair demo data.
+- **Times:** the orders are placed relative to the first start, so the data ages. Reset it to bring it up to date.
+- **Restaurants:** MTOGO Kebab and MTOGO Bakery from the migrations, and MTOGO Pizza, Sushi, Burger, Thai, Indian, Mexican, Salad and Café. MTOGO Pizza has its own commission scale, MTOGO Café doesn't accept orders, and MTOGO Salad has no orders. When the default sales tier is the only one, a sales tier from 20,000 DKK is added.
+- **Orders:** open orders in each open status, including unassigned orders, and delivered and rejected orders, all placed between 10:00 and 23:00 Copenhagen time. `agent8@mtogo.example` has no deliveries in the current month.
+
+Each demo user logs in with their role's seed password:
+
+| Emails                                                                                                                | Role           | Seed password                  |
+| --------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------ |
+| `customer@mtogo.example`, `customer2@mtogo.example` to `customer25@mtogo.example`                                     | CUSTOMER       | `SEED_CUSTOMER_PASSWORD`       |
+| `agent@mtogo.example`, `agent2@mtogo.example` to `agent8@mtogo.example`                                               | DELIVERY_AGENT | `SEED_DELIVERY_AGENT_PASSWORD` |
+| `kebab@`, `bakery@`, `pizza@`, `sushi@`, `burger@`, `thai@`, `indian@`, `mexican@`, `salad@` and `cafe@mtogo.example` | RESTAURANT     | `SEED_RESTAURANT_PASSWORD`     |
+
+To reset the demo data, stop the backend, drop the `mtogo` database and create it again, empty, for example in pgAdmin or with `DROP DATABASE mtogo WITH (FORCE);` and `CREATE DATABASE mtogo;` in `psql`. Everything else in the local database is lost too. The next start with the `local` and `demo` profiles migrates the database and seeds the users and the demo data again.
+
 ## Try an order conflict
 
 Start the backend with the `local` Spring profile against your development database:

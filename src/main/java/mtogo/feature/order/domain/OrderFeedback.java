@@ -2,10 +2,12 @@ package mtogo.feature.order.domain;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "order_feedback")
+@Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OrderFeedback
 {
@@ -27,7 +29,8 @@ public class OrderFeedback
     @Column(name = "delivery_rating", nullable = false)
     private int deliveryRating;
 
-    OrderFeedback(Order order, String title, String description, int foodRating, int overallRating, int deliveryRating)
+    public OrderFeedback(Order order, String title, String description, int foodRating, int overallRating,
+            int deliveryRating)
     {
         this.order = order;
         this.title = title;

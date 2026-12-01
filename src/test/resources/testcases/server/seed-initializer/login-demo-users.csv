@@ -1,0 +1,8 @@
+email,passwordRole,expected,reason
+customer2@mtogo.example,CUSTOMER,200,"EP: the first demo customer logs in with the customer seed password"
+customer25@mtogo.example,CUSTOMER,200,"BVA: the last demo customer logs in with the customer seed password"
+agent2@mtogo.example,DELIVERY_AGENT,200,"EP: the first demo delivery agent logs in with the delivery-agent seed password"
+agent8@mtogo.example,DELIVERY_AGENT,200,"BVA: the last demo delivery agent logs in with the delivery-agent seed password"
+pizza@mtogo.example,RESTAURANT,200,"EP: a demo restaurant manager logs in with the restaurant seed password"
+cafe@mtogo.example,RESTAURANT,200,"EP: the manager of the restaurant that doesn't accept orders logs in"
+customer25@mtogo.example,DELIVERY_AGENT,401,"EP: a demo user cannot log in with another role's seed password"

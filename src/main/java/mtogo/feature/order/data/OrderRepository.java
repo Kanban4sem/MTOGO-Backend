@@ -49,6 +49,20 @@ public interface OrderRepository extends JpaRepository<Order, Long>
     List<BonusDelivery> findBonusDeliveries(@Param("agentId") Long agentId, @Param("from") Instant from,
             @Param("until") Instant until);
 
+    /**
+     * Finds the sales of the orders delivered from {@code from}, included, at every
+     * restaurant.
+     */
+    @Query("""
+            select new mtogo.feature.order.data.DeliveredSale(o.restaurant.id, c.changedAt, o.total)
+            from Order o
+            join o.statusChanges c
+            where o.status = mtogo.feature.order.domain.OrderStatus.DELIVERED
+              and c.status = mtogo.feature.order.domain.OrderStatus.DELIVERED
+              and c.changedAt >= :from
+            """)
+    List<DeliveredSale> findDeliveredSalesSince(@Param("from") Instant from);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.id = :id")
     Optional<Order> findByIdForUpdate(@Param("id") Long id);

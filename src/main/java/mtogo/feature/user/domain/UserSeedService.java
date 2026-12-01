@@ -8,7 +8,6 @@ import mtogo.feature.role.data.RoleRepository;
 import mtogo.feature.role.domain.Role;
 import mtogo.feature.role.domain.RoleName;
 import mtogo.feature.user.data.UserRepository;
-import mtogo.feature.user.presentation.dto.request.RegisterUserDTO;
 import mtogo.security.PasswordService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,13 +54,28 @@ public class UserSeedService
     @Transactional
     public void seed(AppProperties.Seed seedPasswords)
     {
+        seed(seedPasswords, SEEDED_USERS);
+    }
+
+    /**
+     * Creates the given users the same way as the seeded users, for each role that
+     * has users in the list. Joins the caller's transaction, so a password that
+     * breaks the rules also rolls back the caller's work.
+     */
+    @Transactional
+    public void seed(AppProperties.Seed seedPasswords, List<SeededUser> seededUsers)
+    {
         for (RoleName roleName : RoleName.values())
         {
-            seedRole(roleName, seedPasswords.passwordFor(roleName));
+            List<SeededUser> usersOfRole = seededUsers.stream().filter(user -> user.role() == roleName).toList();
+            if (!usersOfRole.isEmpty())
+            {
+                seedRole(roleName, seedPasswords.passwordFor(roleName), usersOfRole);
+            }
         }
     }
 
-    private void seedRole(RoleName roleName, String password)
+    private void seedRole(RoleName roleName, String password, List<SeededUser> usersOfRole)
     {
         if (!StringUtils.hasText(password))
         {
@@ -72,12 +86,8 @@ public class UserSeedService
         // every seeded user of the role already exists.
         String passwordHash = passwords.hash(password);
         Role role = roles.findByName(roleName).orElseThrow();
-        for (SeededUser seededUser : SEEDED_USERS)
+        for (SeededUser seededUser : usersOfRole)
         {
-            if (seededUser.role() != roleName)
-            {
-                continue;
-            }
             if (users.existsByEmail(seededUser.registration().email()))
             {
                 LOG.warn("Skipped the seeded user {}, because a user with that email already exists",
@@ -108,41 +118,5 @@ public class UserSeedService
                     .formatted(seededUser.registration().email(), seededUser.restaurantName(), matches.size()));
         }
         return matches.getFirst();
-    }
-
-    /**
-     * The registration holds the profile only. Its password fields stay empty,
-     * because seeded users get their role's seed password.
-     */
-    private record SeededUser(RoleName role, RegisterUserDTO registration, String restaurantName)
-    {
-        static SeededUser customer(String firstName, String lastName, String email, String phoneNumber,
-                String postalCode, String city)
-        {
-            return new SeededUser(RoleName.CUSTOMER, new RegisterUserDTO(firstName, lastName, email, null, null,
-                    phoneNumber, null, postalCode, city, "Denmark"), null);
-        }
-
-        static SeededUser restaurant(String firstName, String lastName, String email, String phoneNumber,
-                String restaurantName)
-        {
-            return new SeededUser(RoleName.RESTAURANT, profileOnly(firstName, lastName, email, phoneNumber),
-                    restaurantName);
-        }
-
-        static SeededUser deliveryAgent(String firstName, String lastName, String email, String phoneNumber)
-        {
-            return new SeededUser(RoleName.DELIVERY_AGENT, profileOnly(firstName, lastName, email, phoneNumber), null);
-        }
-
-        static SeededUser admin(String firstName, String lastName, String email, String phoneNumber)
-        {
-            return new SeededUser(RoleName.ADMIN, profileOnly(firstName, lastName, email, phoneNumber), null);
-        }
-
-        private static RegisterUserDTO profileOnly(String firstName, String lastName, String email, String phoneNumber)
-        {
-            return new RegisterUserDTO(firstName, lastName, email, null, null, phoneNumber, null, null, null, null);
-        }
     }
 }

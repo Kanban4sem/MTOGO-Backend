@@ -32,6 +32,34 @@ A rollback only switches the image. It doesn't undo database migrations.
 
 GHCR creates a package as private on its first push, and the droplet can't pull a private image. Make the package public once under the organization's **Packages** → **Package settings** → **Change visibility**, then re-run the failed run.
 
+## Demo data on stage
+
+The `demo` Spring profile seeds demo restaurants, users and a year of orders, as described in [Demo data](local-development.md#demo-data). Stage gets it from its `backend.env`. Prod must never set the profile.
+
+1. On the droplet, add the profile to `/opt/mtogo/stage/backend.env`, next to the seed passwords:
+
+   ```bash
+   SPRING_PROFILES_ACTIVE=demo
+   ```
+
+   `SEED_CUSTOMER_PASSWORD` and `SEED_DELIVERY_AGENT_PASSWORD` must be set, or no demo data is seeded. Without `SEED_RESTAURANT_PASSWORD` the demo restaurant managers are left out, and a later start doesn't add them.
+
+2. Restart the backend, which reads `backend.env` again:
+
+   ```bash
+   cd /opt/mtogo/stage
+   sudo -u deploy docker compose up -d backend
+   ```
+
+3. Check that it worked:
+   - `sudo -u deploy docker compose logs backend | grep "demo data"` shows `Seeded the demo data with <n> orders in <s> seconds`, and the seconds are under 30. `Skipped the demo data, because …` names the missing seed password, or says the demo data is already present.
+   - On `https://stage.mtogo.saldic.dev`, `customer2@mtogo.example` logs in with the customer seed password, and the admin dashboard shows the demo restaurants, such as MTOGO Pizza.
+
+- **First start:** seeding adds up to 30 seconds to the first start with the profile. It took 12 to 16 seconds in a dev container. Later starts only check that the demo data is present.
+- **Existing data:** stage's own users, restaurants and orders stay, next to the demo data. An existing user with a demo email is left unchanged and logged as skipped.
+- **Once:** the demo data is seeded once and its times are relative to that start. Restarting or deploying a new version never adds, changes or repairs it.
+- **Prod:** never set `SPRING_PROFILES_ACTIVE=demo` on prod. `deploy.sh` refuses a prod deployment while prod's `backend.env` activates the `demo` profile, alone or with other profiles. The guard applies once the new `deploy.sh` is installed on the droplet with `sudo install`, as in #11.
+
 ## Monitoring
 
 Prometheus and Grafana watch stage and prod from the same droplet ([ADR-008](adr/008-monitoring-with-prometheus-and-grafana.md)). Grafana is at `https://grafana.mtogo.saldic.dev`, behind a login. The stack is its own compose project in `deploy/monitoring/`, installed and updated by hand in `/opt/mtogo/monitoring`. No workflow and no `deploy.sh` touches it, and stopping it with `docker compose down` doesn't affect stage or prod.

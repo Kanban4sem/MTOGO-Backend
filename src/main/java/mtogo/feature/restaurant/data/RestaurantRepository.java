@@ -1,5 +1,6 @@
 package mtogo.feature.restaurant.data;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import mtogo.feature.restaurant.domain.Restaurant;
@@ -12,4 +13,6 @@ public interface RestaurantRepository extends JpaRepository<Restaurant, Long>
     Optional<Restaurant> findByIdAndIsAcceptingOrdersTrue(Long id);
 
     List<Restaurant> findAllByName(String name);
+
+    boolean existsByNameIn(Collection<String> names);
 }

@@ -24,6 +24,14 @@ if [[ "$ENV_NAME" == prod ]] && grep -Eq '^[[:space:]]*SEED_[A-Z_]+_PASSWORD=[^[
   echo "prod must not set a SEED_*_PASSWORD in backend.env"
   exit 1
 fi
+# The demo profile seeds demo users and orders, which prod must never have (#104)
+if [[ "$ENV_NAME" == prod ]]; then
+  PROFILES="$({ grep -E '^[[:space:]]*SPRING_PROFILES_ACTIVE=' backend.env || true; } | tail -n 1 | cut -d= -f2- | cut -d'#' -f1 | tr -d "\"' \t")"
+  if [[ ",$PROFILES," == *,demo,* ]]; then
+    echo "prod must not activate the demo profile in backend.env"
+    exit 1
+  fi
+fi
 VAR="${SERVICE^^}_TAG"
 OLD="$(grep "^$VAR=" .env | cut -d= -f2- || true)"
 
