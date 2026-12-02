@@ -22,7 +22,9 @@ Java 25 and Spring Boot 4, with PostgreSQL and Flyway for the database. The API 
 
 ## API documentation
 
-With the backend running, Swagger UI is at `/swagger-ui/index.html` and the OpenAPI specification at `/v3/api-docs`. Both are open without authentication, like `GET /v1/features`. Every other endpoint requires a login. Health and metrics are not on the API port: `GET /actuator/health` and `GET /actuator/prometheus` are on management port 8081, open without a login and reachable only on the Docker network (ADR-007).
+With the backend running, Swagger UI is at `/swagger-ui/index.html` and the OpenAPI specification at `/v3/api-docs`. Both are open without authentication. Health and metrics are on management port 8081. `GET /actuator/health` and `GET /actuator/prometheus` are open without a login and reachable only on the Docker network (ADR-007).
+
+Visitors can apply with `POST /v1/delivery-agent-applications`. Admins can list applications with `GET /v1/admin/delivery-agent-applications` and decide an application with `PATCH /v1/admin/delivery-agent-applications/{id}`. An approved applicant can log in with the credentials they submitted. [Delivery agent application spec](docs/specs/110-let-people-apply-to-become-delivery-agents.md)
 
 The order endpoints that a role uses live under that role's path, and each role sees only its own orders:
 

@@ -1,0 +1,6 @@
+reviewerEmail,expected,reason
+NULL,401,"DT: anonymous visitor"
+customer@mtogo.example,403,"DT: customer"
+kebab@mtogo.example,403,"DT: restaurant manager"
+agent@mtogo.example,403,"DT: delivery agent"
+admin@mtogo.example,200,"DT: admin"

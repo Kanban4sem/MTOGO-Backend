@@ -1,6 +1,6 @@
 # Glossary
 
-**Version:** 1.1 · **Date:** 2026-11-27
+**Version:** 1.2 · **Date:** 2026-12-02
 
 The domain language of MTOGO. Code, issues, specs and documentation call each concept by the name recorded here, as described in [CONTRIBUTING](../CONTRIBUTING.md#language). Terms are added while an issue is grilled.
 
@@ -19,6 +19,9 @@ _Avoid_: Restaurant user, restaurant staff, restaurant owner, restaurant account
 **Delivery agent**:
 A user with the delivery-agent role, who collects ready orders and delivers them.
 _Avoid_: Courier, driver, rider
+
+**Delivery agent application**:
+A person's request to become a delivery agent. An admin approves or rejects the request. Approval creates a delivery agent account for the applicant.
 
 **Admin**:
 A user with the admin role, who looks after MTOGO as a whole, such as following operations on the dashboard.
@@ -181,7 +184,8 @@ _Avoid_: Bonus budget
 
 ## Changelog
 
-| Version | Date       | Change               | Issue |
-| ------- | ---------- | -------------------- | ----- |
-| 1.0     | 2026-11-27 | Add maintenance mode | #99   |
-| 1.1     | 2026-11-27 | Add delivery bonuses | #25   |
+| Version | Date       | Change                          | Issue |
+| ------- | ---------- | ------------------------------- | ----- |
+| 1.0     | 2026-11-27 | Add maintenance mode            | #99   |
+| 1.1     | 2026-11-27 | Add delivery bonuses            | #25   |
+| 1.2     | 2026-12-02 | Add delivery agent applications | #110  |

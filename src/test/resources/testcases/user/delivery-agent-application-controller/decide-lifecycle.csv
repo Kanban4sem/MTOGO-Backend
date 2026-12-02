@@ -1,0 +1,3 @@
+decision,loginStatus,resubmitStatus,repeatedDecision,reason
+APPROVED,200,409,REJECTED,"DT: approval creates a delivery agent account and blocks a later rejection"
+REJECTED,401,201,APPROVED,"DT: rejection leaves no account and blocks a later approval"
