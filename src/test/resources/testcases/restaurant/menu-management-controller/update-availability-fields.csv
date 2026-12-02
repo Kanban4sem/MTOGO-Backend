@@ -1,0 +1,4 @@
+json,expected,reason
+{},400,"EP: missing availability"
+{"available":null},400,"EP: null availability"
+{"available":"invalid"},400,"EP: malformed boolean"

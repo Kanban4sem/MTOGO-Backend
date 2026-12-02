@@ -8,7 +8,7 @@ This repository holds the backend: the REST API behind the MTOGO website. The [M
 
 - **Accounts:** customers register, log in and manage their details and delivery addresses. Restaurant managers and delivery agents sign in with a role.
 - **Restaurants and menus:** the restaurants that accept orders and their menu items and prices.
-- **Restaurant management:** managers edit their restaurant's name, control order acceptance and deactivate or reactivate their own restaurant.
+- **Restaurant management:** managers edit their restaurant's name, control order acceptance and manage its activation. Managers and admins can also create and edit menus and menu items, and change item availability.
 - **Orders and payment:** customers place and pay for orders. Payment goes through a mocked payment service.
 - **Order handling:** restaurants accept or reject new orders and mark them as ready. Delivery agents take ready orders, pick them up and deliver them.
 - **Tracking and notifications:** customers see the status of their orders and get a notification each time it changes.
@@ -35,6 +35,8 @@ The order endpoints that a role uses live under that role's path, and each role 
 - **Admin:** `GET /v1/admin/dashboard` shows the management dashboard. `GET /v1/admin/commission-scales` shows the commission scales, `PUT /v1/admin/commission-scales/tiers` replaces the sales tiers, and `PUT` and `DELETE /v1/admin/commission-scales/restaurants/{id}` give, change or remove a restaurant's own scale.
 
 Restaurant managers read their profile and settings with `GET /v1/restaurant/profile` and update them with `PUT /v1/restaurant/profile`, `PUT /v1/restaurant/order-acceptance` and `PUT /v1/restaurant/activation`. The [restaurant management spec](docs/specs/96-let-restaurant-managers-manage-their-restaurant.md) lists the request bodies and activation rules.
+
+Restaurant managers and admins manage menus under `/v1/restaurant-management/restaurants/{restaurantId}/menus`. Managers use the ID from their profile, and admins can manage any restaurant. The [menu management spec](docs/specs/94-let-restaurant-managers-edit-their-restaurants-menu.md) lists the endpoints, request fields and visibility rules.
 
 Why a role's path is singular is in the [coding standards](docs/coding-standards.md).
 

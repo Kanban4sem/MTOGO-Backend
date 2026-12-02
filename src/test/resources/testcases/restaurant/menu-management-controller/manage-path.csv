@@ -1,0 +1,10 @@
+mismatch,expected,reason
+restaurantMissing,404,"EP: unknown restaurant"
+menuUnknown,404,"EP: unknown menu"
+menuZero,404,"BVA: zero does not match a menu ID"
+menuNegative,404,"EP: negative menu ID"
+menuMalformed,400,"EP: nonnumeric menu ID"
+menuForeign,404,"DT: menu belongs to a different restaurant"
+itemMissing,404,"EP: unknown item"
+itemSiblingMenu,404,"DT: item belongs to a different menu in the same restaurant"
+itemForeignRestaurant,404,"DT: menu and item both belong to a different restaurant"

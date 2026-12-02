@@ -1,0 +1,8 @@
+actor,expected,reason
+ANONYMOUS,401,"DT: no credentials"
+CUSTOMER,403,"DT: customer role"
+DELIVERY_AGENT,403,"DT: delivery agent role"
+UNASSIGNED_MANAGER,403,"DT: restaurant manager without a restaurant"
+OTHER_MANAGER,403,"DT: restaurant manager assigned to a different restaurant"
+OWNER,200,"DT: manager assigned to the restaurant even while it does not accept orders"
+ADMIN,200,"DT: admin can manage a restaurant without an assignment"
