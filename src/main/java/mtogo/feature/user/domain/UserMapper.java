@@ -1,6 +1,7 @@
 package mtogo.feature.user.domain;
 
 import mtogo.feature.address.domain.AddressMapper;
+import mtogo.feature.role.domain.RoleName;
 import mtogo.feature.user.presentation.dto.request.RegisterUserDTO;
 import mtogo.feature.user.presentation.dto.request.UpdateCustomerProfileDTO;
 import mtogo.feature.user.presentation.dto.response.UserDTO;
@@ -34,8 +35,13 @@ public class UserMapper
 
     public UserDTO toDTO(User user)
     {
+        return toDTO(user, user.getRole().getName());
+    }
+
+    public UserDTO toDTO(User user, RoleName role)
+    {
         UserProfile profile = user.getProfile();
-        return new UserDTO(user.getId(), user.getEmail(), user.getRole().getName().name(),
+        return new UserDTO(user.getId(), user.getEmail(), role.name(),
                 new UserProfileDTO(profile.getFirstName(), profile.getLastName(), profile.getPhoneNumber(),
                         profile.getPreferredLanguage(), addresses.toDTO(profile.getAddress())));
     }

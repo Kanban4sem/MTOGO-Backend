@@ -7,6 +7,7 @@ import mtogo.exceptions.ApiException;
 import mtogo.exceptions.UnauthorizedException;
 import mtogo.feature.user.presentation.dto.request.LoginUserDTO;
 import mtogo.feature.user.presentation.dto.request.RegisterUserDTO;
+import mtogo.feature.user.presentation.dto.response.AuthenticatedUserDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,7 +51,8 @@ class UserServiceTest
         assertEquals("Tester", result.profile().lastName());
         assertEquals(hasAddress ? "12345678" : null, result.profile().phoneNumber());
         assertEquals(language == null ? "da" : language, result.profile().preferredLanguage());
-        assertEquals(result, users.getCurrent(result.id()));
+        assertEquals(result,
+                users.authenticate(session(new LoginUserDTO(result.email(), request.password())).accessToken()));
         String hash = jdbc.queryForObject("SELECT password_hash FROM users WHERE id = ?", String.class, result.id());
         assertNotEquals(request.password(), hash);
         assertTrue(passwords.matches(request.password(), hash));
@@ -101,7 +103,7 @@ class UserServiceTest
                 matching ? "Customer123!" : "Different123!");
         if (expected.equals("ACCEPT"))
         {
-            var authenticated = users.login(request);
+            var authenticated = session(request);
             assertEquals("Bearer", authenticated.tokenType());
             assertEquals(account, authenticated.user());
             assertEquals(account, users.authenticate(authenticated.accessToken()));
@@ -119,7 +121,7 @@ class UserServiceTest
     void authenticateAccount(String state, String role, String expected, String reason)
     {
         var account = users.register(registration("customer@example.test", null, false, "Customer123!"));
-        String token = users.login(new LoginUserDTO(account.email(), "Customer123!")).accessToken();
+        String token = session(new LoginUserDTO(account.email(), "Customer123!")).accessToken();
         jdbc.update("UPDATE users SET role_id = (SELECT id FROM roles WHERE name = ?) WHERE id = ?", role,
                 account.id());
         switch (state)
@@ -137,7 +139,6 @@ class UserServiceTest
         } else
         {
             assertThrows(UnauthorizedException.class, () -> users.authenticate(token));
-            assertThrows(UnauthorizedException.class, () -> users.getCurrent(account.id()));
         }
     }
 
@@ -147,16 +148,21 @@ class UserServiceTest
     {
         var first = users.register(registration("first@example.test", null, false, "Customer123!"));
         var second = users.register(registration("second@example.test", null, false, "Customer123!"));
-        String firstToken = users.login(new LoginUserDTO(first.email(), "Customer123!")).accessToken();
-        String secondToken = users.login(new LoginUserDTO(second.email(), "Customer123!")).accessToken();
+        String firstToken = session(new LoginUserDTO(first.email(), "Customer123!")).accessToken();
+        String secondToken = session(new LoginUserDTO(second.email(), "Customer123!")).accessToken();
         users.logout(first.id());
         assertThrows(UnauthorizedException.class, () -> users.authenticate(firstToken));
         assertEquals(second, users.authenticate(secondToken));
         assertEquals(1L, jdbc.queryForObject("SELECT session_version FROM users WHERE id = ?", Long.class, first.id()));
         assertEquals(0L,
                 jdbc.queryForObject("SELECT session_version FROM users WHERE id = ?", Long.class, second.id()));
-        String freshToken = users.login(new LoginUserDTO(first.email(), "Customer123!")).accessToken();
+        String freshToken = session(new LoginUserDTO(first.email(), "Customer123!")).accessToken();
         assertEquals(first, users.authenticate(freshToken));
+    }
+
+    private AuthenticatedUserDTO session(LoginUserDTO request)
+    {
+        return assertInstanceOf(AuthenticatedUserDTO.class, users.login(request));
     }
 
     private static RegisterUserDTO registration(String email, String language, boolean hasAddress, String confirmation)

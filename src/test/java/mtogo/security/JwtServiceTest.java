@@ -14,6 +14,7 @@ import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import mtogo.feature.role.domain.RoleName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
@@ -54,7 +55,7 @@ class JwtServiceTest
             {
                 long lifetimeSeconds = Long.parseLong(expected);
                 Instant before = Instant.now();
-                Instant expiresAt = context.getBean(JwtService.class).issue(1L, 0).expiresAt();
+                Instant expiresAt = context.getBean(JwtService.class).issue(1L, 0, RoleName.CUSTOMER).expiresAt();
                 Instant after = Instant.now();
                 assertThat(expiresAt, allOf(greaterThanOrEqualTo(before.plusSeconds(lifetimeSeconds)),
                         lessThanOrEqualTo(after.plusSeconds(lifetimeSeconds))));
@@ -81,8 +82,9 @@ class JwtServiceTest
             {
                 assertThat(context.getStartupFailure(), is(nullValue()));
                 JwtService jwtService = context.getBean(JwtService.class);
-                String token = jwtService.issue(1L, 0).value();
+                String token = jwtService.issue(1L, 0, RoleName.CUSTOMER).value();
                 assertThat(jwtService.verify(token).userId(), is(1L));
+                assertThat(jwtService.verify(token).role(), is(RoleName.CUSTOMER));
             } else
             {
                 assertThat(causeNames(context.getStartupFailure()), hasItem(expected));

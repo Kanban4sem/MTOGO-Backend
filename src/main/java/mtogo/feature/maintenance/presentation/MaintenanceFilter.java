@@ -17,7 +17,7 @@ public class MaintenanceFilter extends OncePerRequestFilter
 {
     private static final Map<String, MaintainableFeature> MAINTAINABLE_POSTS = Map.of("/v1/orders",
             MaintainableFeature.ORDERING, "/v1/users", MaintainableFeature.AUTHENTICATION, "/v1/users/login",
-            MaintainableFeature.AUTHENTICATION);
+            MaintainableFeature.AUTHENTICATION, "/v1/users/login/role", MaintainableFeature.AUTHENTICATION);
 
     private final MaintenanceService maintenance;
     private final SecurityProblemHandler problems;

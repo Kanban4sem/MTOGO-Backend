@@ -4,6 +4,7 @@ import java.net.URI;
 import java.security.Principal;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -12,13 +13,18 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import mtogo.feature.user.presentation.dto.response.AuthenticatedUserDTO;
 import mtogo.feature.user.domain.UserService;
 import mtogo.feature.user.presentation.dto.request.LoginUserDTO;
+import mtogo.feature.user.presentation.dto.request.SelectLoginRoleDTO;
 import mtogo.feature.user.presentation.dto.request.RegisterUserDTO;
 import mtogo.feature.user.presentation.dto.request.UpdateCustomerProfileDTO;
 import mtogo.feature.user.presentation.dto.response.UserDTO;
+import mtogo.feature.user.presentation.dto.response.LoginResultDTO;
+import mtogo.feature.user.presentation.dto.response.RoleSelectionDTO;
+import mtogo.security.AuthenticatedAccount;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -48,23 +54,35 @@ public class UserController
 
     @PostMapping("/login")
     @PreAuthorize("permitAll()")
-    @Operation(summary = "Log in and receive a Bearer access token")
-    @ApiResponse(responseCode = "200", description = "Authenticated", content = @Content(schema = @Schema(implementation = AuthenticatedUserDTO.class)))
+    @Operation(summary = "Log in or receive a challenge to choose a role")
+    @ApiResponse(responseCode = "200", description = "Session for an account with one role, role selection for multiple roles", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(oneOf = {
+            AuthenticatedUserDTO.class, RoleSelectionDTO.class})))
     @ApiResponse(responseCode = "400", description = "Invalid login fields")
     @ApiResponse(responseCode = "401", description = "Invalid email or password")
     @ApiResponse(responseCode = "503", description = "Login is temporarily paused", content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
-    public AuthenticatedUserDTO login(@Valid @RequestBody LoginUserDTO request)
+    public LoginResultDTO login(@Valid @RequestBody LoginUserDTO request)
     {
         return users.login(request);
+    }
+
+    @PostMapping("/login/role")
+    @PreAuthorize("permitAll()")
+    @Operation(summary = "Choose an available role to receive a Bearer access token")
+    @ApiResponse(responseCode = "401", description = "The role-selection token is invalid or expired")
+    @ApiResponse(responseCode = "403", description = "The selected role is unavailable")
+    @ApiResponse(responseCode = "503", description = "Login is temporarily paused", content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    public AuthenticatedUserDTO selectRole(@Valid @RequestBody SelectLoginRoleDTO request)
+    {
+        return users.selectRole(request);
     }
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Get the current user and profile")
-    public UserDTO getCurrent(Principal principal)
+    public UserDTO getCurrent(@Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedAccount account)
     {
-        return users.getCurrent(Long.valueOf(principal.getName()));
+        return account.user();
     }
 
     @PutMapping("/me")

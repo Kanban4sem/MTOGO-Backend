@@ -6,6 +6,6 @@ public record DecideDeliveryAgentApplicationDTO(@NotNull Decision decision)
 {
     public enum Decision
     {
-        APPROVED, REJECTED
+        APPROVED
     }
 }

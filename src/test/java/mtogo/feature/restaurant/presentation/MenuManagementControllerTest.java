@@ -244,6 +244,7 @@ class MenuManagementControllerTest extends OrderTestData
 
     private RequestSpecification request(long userId)
     {
-        return given().port(port).auth().oauth2(tokens.issue(userId, 0).value()).contentType("application/json");
+        return given().port(port).auth().oauth2(tokens.issue(userId, 0, primaryRole(userId)).value())
+                .contentType("application/json");
     }
 }

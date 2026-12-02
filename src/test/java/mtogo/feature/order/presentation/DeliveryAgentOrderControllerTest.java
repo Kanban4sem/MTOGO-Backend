@@ -174,7 +174,7 @@ class DeliveryAgentOrderControllerTest extends OrderTestData
 
     private RequestSpecification request(long userId)
     {
-        return given().port(port).auth().oauth2(tokens.issue(userId, 0).value());
+        return given().port(port).auth().oauth2(tokens.issue(userId, 0, primaryRole(userId)).value());
     }
 
     private Response patch(RequestSpecification requester, Object orderId, String action)

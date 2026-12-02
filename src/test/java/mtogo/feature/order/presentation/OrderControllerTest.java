@@ -267,6 +267,6 @@ class OrderControllerTest extends OrderTestData
 
     private String token(long userId)
     {
-        return tokens.issue(userId, 0).value();
+        return tokens.issue(userId, 0, primaryRole(userId)).value();
     }
 }

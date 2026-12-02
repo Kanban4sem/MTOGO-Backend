@@ -14,6 +14,7 @@ import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import mtogo.feature.order.OrderTestData;
 import mtogo.feature.order.domain.OrderStatus;
+import mtogo.feature.role.domain.RoleName;
 import mtogo.security.JwtService;
 import mtogo.testsupport.AuthenticatedEndpointTest;
 import org.junit.jupiter.api.DisplayName;
@@ -67,7 +68,7 @@ class AdminDashboardControllerTest extends OrderTestData
         };
         if (userId != null)
         {
-            requester = requester.auth().oauth2(tokens.issue(userId, 0).value());
+            requester = requester.auth().oauth2(tokens.issue(userId, 0, primaryRole(userId)).value());
         }
 
         Response result = requester.get(PATH);
@@ -150,7 +151,8 @@ class AdminDashboardControllerTest extends OrderTestData
 
     private RequestSpecification asAdmin()
     {
-        return given().port(port).auth().oauth2(tokens.issue(user("admin@example.test", "ADMIN"), 0).value());
+        return given().port(port).auth()
+                .oauth2(tokens.issue(user("admin@example.test", "ADMIN"), 0, RoleName.ADMIN).value());
     }
 
     private static Instant minutesAfter(Instant start, long minutes)

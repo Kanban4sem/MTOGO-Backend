@@ -164,6 +164,6 @@ class DeliveryBonusControllerTest extends OrderTestData
 
     private RequestSpecification asUser(long userId)
     {
-        return request().auth().oauth2(tokens.issue(userId, 0).value());
+        return request().auth().oauth2(tokens.issue(userId, 0, primaryRole(userId)).value());
     }
 }

@@ -204,7 +204,9 @@ class AdminCommissionControllerTest extends CommissionTestData
             case RESTAURANT -> restaurantManager("requester@example.test", restaurant("Bakery", true));
             default -> user("requester@example.test", role.name());
         };
-        return userId == null ? requester : requester.auth().oauth2(tokens.issue(userId, 0).value());
+        return userId == null
+                ? requester
+                : requester.auth().oauth2(tokens.issue(userId, 0, primaryRole(userId)).value());
     }
 
     // Every request in a test is made by the same admin.
@@ -213,7 +215,7 @@ class AdminCommissionControllerTest extends CommissionTestData
         Long adminId = jdbc.query("SELECT id FROM users WHERE email = 'admin@example.test'",
                 rows -> rows.next() ? rows.getLong(1) : null);
         long id = adminId != null ? adminId : user("admin@example.test", "ADMIN");
-        return given().port(port).auth().oauth2(tokens.issue(id, 0).value());
+        return given().port(port).auth().oauth2(tokens.issue(id, 0, primaryRole(id)).value());
     }
 
     private long restaurantScales()

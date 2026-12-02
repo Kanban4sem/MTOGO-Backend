@@ -362,6 +362,10 @@ class UserControllerTest
     {
         given().port(port).get("/v3/api-docs").then().statusCode(200)
                 .body("components.schemas.LoginUserDTO.properties.password", notNullValue())
+                .body("components.schemas.RoleSelectionDTO.properties.roleSelectionToken", notNullValue())
+                .body("components.schemas.SelectLoginRoleDTO.properties.role", notNullValue())
+                .body("paths.'/v1/users/login'.post.responses.'200'.content.'application/json'.schema.oneOf.size()",
+                        is(2))
                 .body("components.schemas.AuthenticatedUserDTO.properties.accessToken", notNullValue())
                 .body("components.schemas.AuthenticatedUserDTO.properties.password", nullValue());
     }

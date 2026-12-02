@@ -41,8 +41,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter
             try
             {
                 UserDTO user = users.authenticate(authorization.substring(7));
-                var authentication = UsernamePasswordAuthenticationToken.authenticated(user.id().toString(), null,
-                        List.of(new SimpleGrantedAuthority("ROLE_" + user.role())));
+                var authentication = UsernamePasswordAuthenticationToken.authenticated(new AuthenticatedAccount(user),
+                        null, List.of(new SimpleGrantedAuthority("ROLE_" + user.role())));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (UnauthorizedException exception)
             {

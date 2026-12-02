@@ -1,7 +1,8 @@
 applicationId,decision,expected,reason
 unknown,APPROVED,400,"EP: nonnumeric ID"
 0,APPROVED,400,"BVA: zero ID"
--1,REJECTED,400,"BVA: negative ID"
-9223372036854775807,REJECTED,404,"EP: missing application"
+-1,APPROVED,400,"BVA: negative ID"
+9223372036854775807,APPROVED,404,"EP: missing application"
 EXISTING,NULL,400,"EP: missing decision"
 EXISTING,PENDING,400,"EP: unsupported decision"
+EXISTING,REJECTED,400,"EP: rejection requires the endpoint with a reason"

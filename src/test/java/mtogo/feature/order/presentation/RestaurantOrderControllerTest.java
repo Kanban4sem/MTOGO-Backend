@@ -153,7 +153,7 @@ class RestaurantOrderControllerTest extends OrderTestData
 
     private RequestSpecification request(int serverPort, long userId)
     {
-        return given().port(serverPort).auth().oauth2(tokens.issue(userId, 0).value());
+        return given().port(serverPort).auth().oauth2(tokens.issue(userId, 0, primaryRole(userId)).value());
     }
 
     private Response patch(RequestSpecification request, Object orderId, String body)

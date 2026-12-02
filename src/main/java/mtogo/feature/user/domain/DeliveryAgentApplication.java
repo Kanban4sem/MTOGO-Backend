@@ -1,5 +1,6 @@
 package mtogo.feature.user.domain;
 
+import java.time.Instant;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -20,26 +21,51 @@ public class DeliveryAgentApplication
     private String firstName;
     @Column(nullable = false, length = 100)
     private String lastName;
-    @Column(nullable = false, length = 30)
+    @Column(length = 30)
     private String phoneNumber;
     @Column(length = 100)
     private String passwordHash;
+    private Long customerId;
+    @Column(length = 120)
+    private String title;
+    @Column(length = 2000)
+    private String description;
+    @Column(length = 1000)
+    private String rejectionReason;
+    private Instant rejectedAt;
+    @Column(name = "is_notification_read", nullable = false)
+    private boolean isNotificationRead;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 8)
     private DeliveryAgentApplicationStatus status = DeliveryAgentApplicationStatus.PENDING;
 
-    DeliveryAgentApplication(String email, String firstName, String lastName, String phoneNumber, String passwordHash)
+    DeliveryAgentApplication(User customer, String title, String description)
     {
-        this.email = email;
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.phoneNumber = phoneNumber;
-        this.passwordHash = passwordHash;
+        customerId = customer.getId();
+        email = customer.getEmail();
+        firstName = customer.getProfile().getFirstName();
+        lastName = customer.getProfile().getLastName();
+        phoneNumber = customer.getProfile().getPhoneNumber();
+        this.title = title;
+        this.description = description;
     }
 
-    void decide(DeliveryAgentApplicationStatus decision)
+    void approve()
     {
-        status = decision;
+        status = DeliveryAgentApplicationStatus.APPROVED;
         passwordHash = null;
+    }
+
+    void reject(String reason, Instant changedAt)
+    {
+        status = DeliveryAgentApplicationStatus.REJECTED;
+        passwordHash = null;
+        rejectionReason = reason;
+        rejectedAt = customerId == null ? null : changedAt;
+    }
+
+    void markNotificationRead()
+    {
+        isNotificationRead = true;
     }
 }

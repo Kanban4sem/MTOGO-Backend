@@ -129,8 +129,8 @@ class UserSeedServiceTest
     @DisplayName("Seed - leaves an existing user with a seeded email unchanged and seeds the others")
     void seedLeavesAnExistingUserUnchanged(CapturedOutput output)
     {
-        var registered = userService.register(new RegisterUserDTO("Jonas", "Tester", "kebab@mtogo.example",
-                "Original123!", "Original123!", "12345678", "en", "1000", "Copenhagen", "Denmark"));
+        userService.register(new RegisterUserDTO("Jonas", "Tester", "kebab@mtogo.example", "Original123!",
+                "Original123!", "12345678", "en", "1000", "Copenhagen", "Denmark"));
         Map<String, Object> before = persistedUser("kebab@mtogo.example");
 
         seedService.seed(ALL_PASSWORDS);
@@ -139,7 +139,6 @@ class UserSeedServiceTest
         assertThat(before.get("role"), is("CUSTOMER"));
         assertThat(before.get("restaurant"), is(nullValue()));
         assertThat(passwords.matches("Original123!", (String) before.get("password_hash")), is(true));
-        assertThat(userService.getCurrent(registered.id()), is(registered));
         assertThat(output.getOut(), containsString(
                 "Skipped the seeded user kebab@mtogo.example, because a user with that email already exists"));
         assertThat(seededEmails(), containsInAnyOrder("customer@mtogo.example", "kebab@mtogo.example",

@@ -1,0 +1,6 @@
+email,submitStatus,latestStatus,listStatus,notificationStatus,reason
+NULL,401,401,401,401,"DT: anonymous visitor"
+customer@mtogo.example,201,204,200,404,"DT: customer can access only their own application or notification"
+kebab@mtogo.example,403,403,403,403,"DT: restaurant manager"
+agent@mtogo.example,403,403,403,403,"DT: delivery agent"
+admin@mtogo.example,403,403,403,403,"DT: admin"

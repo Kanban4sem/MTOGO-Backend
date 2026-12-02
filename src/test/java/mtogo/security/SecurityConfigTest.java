@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.not;
 
 import java.util.List;
+import mtogo.feature.role.domain.RoleName;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -66,7 +67,7 @@ class SecurityConfigTest
         RequestSpecification request = given().port(portName.equals("MANAGEMENT") ? managementPort : port);
         if (token.equals("ADMIN"))
         {
-            request = request.auth().oauth2(tokens.issue(admin(), 0).value());
+            request = request.auth().oauth2(tokens.issue(admin(), 0, RoleName.ADMIN).value());
         }
 
         var response = request.when().get(path).then().statusCode(expected);

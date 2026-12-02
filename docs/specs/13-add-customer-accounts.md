@@ -1,6 +1,6 @@
 # Add customer accounts
 
-**Version:** 4.0 · **Date:** 2026-11-27 · **Issue:** #13 · **Feature flag:** None (`authEnabled` removed in #31)
+**Version:** 5.0 · **Date:** 2026-12-02 · **Issue:** #13 · **Feature flag:** None (`authEnabled` removed in #31)
 
 ## Acceptance criteria
 
@@ -16,12 +16,12 @@ Copied from #13. The issue is the source: change the issue first, then this copy
 3. The profile accepts optional phoneNumber and preferredLanguage (da or en, default da). postalCode, city and country are optional but must be supplied together. These are the fields currently offered by the frontend; no street field is invented.
 4. Registration always creates an active CUSTOMER account, regardless of any role supplied by the client.
 5. A user logs in with email and password. Unknown emails, incorrect passwords and inactive accounts return the same 401 detail.
-6. Login returns an accessToken, tokenType (Bearer), expiresAt and user profile. A token is valid for 15 minutes by default.
-7. A user can read only their own profile through the current-user endpoint.
+6. Single-role login returns an accessToken, tokenType (Bearer), expiresAt and user profile. A user with both customer and delivery-agent roles first receives a role-selection token and the available roles, then exchanges the challenge and a role for the same session response. Access tokens are valid for 15 minutes by default. Role-selection tokens expire after two minutes.
+7. A user can read only their own profile through the current-user endpoint. Its role is the active session role.
 8. Logout requires authentication and invalidates all existing tokens for that account, across all devices. The user can log in again when login is available.
-9. Invalid, altered, expired or revoked tokens and inactive accounts cannot authenticate.
-10. Customer, restaurant and delivery-agent API scopes reject other roles with 403. Account endpoints require authentication except registration and login.
-11. During an authentication pause, registration and login return `503` with a message explaining that they are temporarily unavailable. Existing tokens continue to authenticate under their normal expiration and revocation rules. See [ADR-010](../adr/010-maintenance-mode.md).
+9. Invalid, altered, expired or revoked tokens and inactive accounts cannot authenticate. A role-selection token can only complete login. The account must still hold the active role on every authenticated request.
+10. Customer, restaurant and delivery-agent API scopes reject other active session roles with 403. Account endpoints require authentication except registration and the two login steps.
+11. During an authentication pause, registration and both login steps return `503`. Existing access tokens continue to authenticate under their normal expiration and revocation rules. See [ADR-010](../adr/010-maintenance-mode.md).
 12. The address in the profile response includes a nullable `street`. Checkout can save a complete default delivery address as described in the [order spec](15-place-and-pay-for-an-order.md).
 
 ## Implementation decisions
@@ -29,8 +29,8 @@ Copied from #13. The issue is the source: change the issue first, then this copy
 - **Architecture:** the user, address and role features follow [ADR-004](../adr/004-backend-structure.md). User owns User and UserProfile; address owns Address and PostalCode, its validator, mapper and response DTO; role owns Role, RoleName and RoleRepository. Entities contain state and JPA mapping; repositories provide database access; services enforce rules; the mapper builds separate request/response records.
 - **Authentication:** [ADR-005](../adr/005-account-authentication.md) proposes Bearer JWT authentication and account-wide logout through a database session version. No cookie authentication, refresh tokens or additional session entity. A configured Base64 key is always required, and the backend does not start without one.
 - **Schema:** Flyway creates the five tables, relationships, unique email/profile constraints and the three roles. A profile has an optional address and an address references its postal area. Postal area values are stored per registration; deduplication is not part of this slice.
-- **API:** POST /v1/users with RegisterUserDTO returns 201 and UserDTO. POST /v1/users/login with LoginUserDTO returns 200 with AuthenticatedUserDTO. GET /v1/users/me returns 200 with UserDTO. POST /v1/users/logout returns 204. Responses never include password hashes. Invalid input returns 400, duplicate data 409, missing/invalid credentials 401 and forbidden roles 403, using ProblemDetail.
-- **Roles:** /v1/customer/**, /v1/restaurant/** and /v1/delivery-agent/** are restricted to CUSTOMER, RESTAURANT and DELIVERY_AGENT respectively. No business endpoints are added for those future scopes.
+- **API:** `POST /v1/users` returns `201` with the user. `POST /v1/users/login` returns `200` with either the session or `{ roleSelectionToken, roles }`. `POST /v1/users/login/role` accepts `{ roleSelectionToken, role }` and returns `200` with the session, `401` if the challenge is invalid or expired, or `403` if the account lacks the role. `GET /v1/users/me` returns `200` with the user and active role. `POST /v1/users/logout` returns `204`. Errors use ProblemDetail.
+- **Roles:** `/v1/customer/**`, `/v1/restaurant/**` and `/v1/delivery-agent/**` require CUSTOMER, RESTAURANT and DELIVERY_AGENT respectively. Approval grants the second role through the [delivery agent application spec](110-let-people-apply-to-become-delivery-agents.md).
 - **Flag:** none. #13 released authentication behind the temporary `authEnabled` / `FEATURE_AUTH_ENABLED` flag, as confirmed by the developer and issue #35, and #31 removed it as described in the [coding standards](../coding-standards.md#feature-flags).
 
 ## Testing decisions
@@ -110,6 +110,12 @@ JWT authentication is proposed for developer review. No deployed server or exist
 - **Tests** — `MaintenanceControllerTest` covers the pause and resumption. The tests are unrun.
 - **Follow-up** — [MTOGO-Frontend#69](https://github.com/Kanban4sem/MTOGO-Frontend/issues/69).
 
+### Spec 5.0 - 2026-12-02 - #112
+
+- **Built** — Access tokens carry one role. Role-selection tokens have a separate issuer and are revocable through the same account session version. Previously issued access tokens without a role require a new login.
+- **Tests** — The customer application lifecycle covers session roles, account-wide logout and membership changes. `UserControllerTest` checks the OpenAPI login variants, and `MaintenanceControllerTest` covers the role-selection pause. Execution is pending.
+- **Follow-up** — Coordinate release with [MTOGO-Frontend#79](https://github.com/Kanban4sem/MTOGO-Frontend/issues/79).
+
 ## Changelog
 
 | Version | Date       | Change                                                          | Issue |
@@ -121,3 +127,4 @@ JWT authentication is proposed for developer review. No deployed server or exist
 | 3.0     | 2026-11-25 | Remove the auth feature flag                                    | #31   |
 | 3.1     | 2026-11-25 | Acceptance criteria ticked to match the issue                   | #72   |
 | 4.0     | 2026-11-27 | Pause login and registration at runtime                         | #99   |
+| 5.0     | 2026-12-02 | Add role selection and bind an active role to each session      | #112  |

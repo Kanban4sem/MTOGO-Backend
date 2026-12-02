@@ -251,6 +251,6 @@ class CustomerOrderControllerTest extends OrderTestData
 
     private RequestSpecification request(int serverPort, long userId)
     {
-        return given().port(serverPort).auth().oauth2(tokens.issue(userId, 0).value());
+        return given().port(serverPort).auth().oauth2(tokens.issue(userId, 0, primaryRole(userId)).value());
     }
 }

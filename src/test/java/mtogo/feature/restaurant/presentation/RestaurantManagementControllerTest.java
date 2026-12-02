@@ -154,7 +154,7 @@ class RestaurantManagementControllerTest extends OrderTestData
 
     private RequestSpecification request(long userId)
     {
-        return given().port(port).auth().oauth2(tokens.issue(userId, 0).value());
+        return given().port(port).auth().oauth2(tokens.issue(userId, 0, primaryRole(userId)).value());
     }
 
     private static void put(RequestSpecification request, String path, Map<String, ?> body, int expected)

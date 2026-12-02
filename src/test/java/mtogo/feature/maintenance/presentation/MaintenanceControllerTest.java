@@ -66,7 +66,8 @@ class MaintenanceControllerTest extends OrderTestData
     void pauseAndResume(String feature, String path, String otherFeature, int expected, String reason)
     {
         long admin = user("admin@example.test", "ADMIN");
-        String customerToken = tokens.issue(customer(), 0).value();
+        long customerId = customer();
+        String customerToken = tokens.issue(customerId, 0, primaryRole(customerId)).value();
         String featureStatus = "find { it.feature == '" + feature + "' }";
         String otherStatus = "find { it.feature == '" + otherFeature + "' }";
         given().port(port).get(PATH).then().statusCode(200).header("Cache-Control", "no-store")
@@ -135,6 +136,6 @@ class MaintenanceControllerTest extends OrderTestData
 
     private RequestSpecification request(long userId)
     {
-        return given().port(port).auth().oauth2(tokens.issue(userId, 0).value());
+        return given().port(port).auth().oauth2(tokens.issue(userId, 0, primaryRole(userId)).value());
     }
 }

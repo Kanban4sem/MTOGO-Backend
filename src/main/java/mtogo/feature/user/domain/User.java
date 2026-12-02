@@ -1,6 +1,7 @@
 package mtogo.feature.user.domain;
 
 import mtogo.exceptions.BadRequestException;
+import mtogo.exceptions.ConflictException;
 import mtogo.feature.restaurant.domain.Restaurant;
 import mtogo.feature.role.domain.Role;
 import mtogo.feature.role.domain.RoleName;
@@ -9,6 +10,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
+import java.util.List;
 
 @Entity
 @Table(name = "users")
@@ -32,6 +34,10 @@ public class User
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "role_id", nullable = false)
     private Role role;
+    @Setter(AccessLevel.NONE)
+    @Getter(AccessLevel.NONE)
+    @Column(name = "has_delivery_agent_role", nullable = false)
+    private boolean hasDeliveryAgentRole;
     @Setter(AccessLevel.NONE)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "restaurant_id")
@@ -60,6 +66,24 @@ public class User
                     : "Only a restaurant manager can have a restaurant");
         }
         this.role = role;
+        this.hasDeliveryAgentRole = false;
         this.restaurant = restaurant;
+    }
+
+    void grantDeliveryAgentRole()
+    {
+        if (role.getName() != RoleName.CUSTOMER || hasDeliveryAgentRole)
+        {
+            throw new ConflictException("The account cannot be granted the delivery agent role");
+        }
+        hasDeliveryAgentRole = true;
+    }
+
+    List<RoleName> availableRoles()
+    {
+        RoleName primaryRole = role.getName();
+        return primaryRole == RoleName.CUSTOMER && hasDeliveryAgentRole
+                ? List.of(primaryRole, RoleName.DELIVERY_AGENT)
+                : List.of(primaryRole);
     }
 }

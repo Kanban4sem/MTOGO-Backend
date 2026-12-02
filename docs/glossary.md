@@ -1,6 +1,6 @@
 # Glossary
 
-**Version:** 1.3 · **Date:** 2026-12-02
+**Version:** 2.0 · **Date:** 2026-12-02
 
 The domain language of MTOGO. Code, issues, specs and documentation call each concept by the name recorded here, as described in [CONTRIBUTING](../CONTRIBUTING.md#language). Terms are added while an issue is grilled.
 
@@ -21,7 +21,7 @@ A user with the delivery-agent role, who collects ready orders and delivers them
 _Avoid_: Courier, driver, rider
 
 **Delivery agent application**:
-A person's request to become a delivery agent. An admin approves or rejects the request. Approval creates a delivery agent account for the applicant.
+A customer's request to add the delivery-agent role to their existing account. An admin approves the request or rejects it with a reason.
 
 **Admin**:
 A user with the admin role, who looks after MTOGO as a whole, such as following operations on the dashboard.
@@ -192,9 +192,10 @@ _Avoid_: Bonus budget
 
 ## Changelog
 
-| Version | Date       | Change                                            | Issue |
-| ------- | ---------- | ------------------------------------------------- | ----- |
-| 1.0     | 2026-11-27 | Add maintenance mode                              | #99   |
-| 1.1     | 2026-11-27 | Add delivery bonuses                              | #25   |
-| 1.2     | 2026-12-02 | Add delivery agent applications                   | #110  |
-| 1.3     | 2026-12-02 | Define restaurant activation and order acceptance | #96   |
+| Version | Date       | Change                                                | Issue |
+| ------- | ---------- | ----------------------------------------------------- | ----- |
+| 1.0     | 2026-11-27 | Add maintenance mode                                  | #99   |
+| 1.1     | 2026-11-27 | Add delivery bonuses                                  | #25   |
+| 1.2     | 2026-12-02 | Add delivery agent applications                       | #110  |
+| 1.3     | 2026-12-02 | Define restaurant activation and order acceptance     | #96   |
+| 2.0     | 2026-12-02 | Link delivery agent applications to customer accounts | #112  |

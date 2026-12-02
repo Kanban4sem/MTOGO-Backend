@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import mtogo.feature.order.domain.OrderStatus;
 import mtogo.feature.restaurant.RestaurantTestData;
+import mtogo.feature.role.domain.RoleName;
 import org.junit.jupiter.api.BeforeEach;
 
 public abstract class OrderTestData extends RestaurantTestData
@@ -44,6 +45,13 @@ public abstract class OrderTestData extends RestaurantTestData
     protected long customer()
     {
         return user("customer@example.test", "CUSTOMER");
+    }
+
+    protected RoleName primaryRole(long userId)
+    {
+        return RoleName.valueOf(jdbc.queryForObject("""
+                SELECT roles.name FROM users JOIN roles ON roles.id = users.role_id WHERE users.id = ?
+                """, String.class, userId));
     }
 
     protected long restaurantManager(String email, long restaurantId)

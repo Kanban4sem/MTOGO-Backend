@@ -1,18 +1,21 @@
 package mtogo.feature.user.domain;
 
+import java.time.Clock;
 import java.util.List;
-import mtogo.exceptions.BadRequestException;
+import java.util.Optional;
 import mtogo.exceptions.ConflictException;
 import mtogo.exceptions.NotFoundException;
 import mtogo.feature.role.data.RoleRepository;
 import mtogo.feature.role.domain.RoleName;
 import mtogo.feature.user.data.DeliveryAgentApplicationRepository;
 import mtogo.feature.user.data.UserRepository;
-import mtogo.feature.user.presentation.dto.request.DecideDeliveryAgentApplicationDTO;
-import mtogo.feature.user.presentation.dto.request.SubmitDeliveryAgentApplicationDTO;
+import mtogo.feature.user.presentation.dto.request.RejectDeliveryAgentApplicationDTO;
+import mtogo.feature.user.presentation.dto.request.SubmitCustomerDeliveryAgentApplicationDTO;
 import mtogo.feature.user.presentation.dto.response.DeliveryAgentApplicationDTO;
-import mtogo.security.PasswordService;
+import mtogo.feature.user.presentation.dto.response.DeliveryAgentApplicationNotificationDTO;
+import mtogo.feature.user.presentation.dto.response.DeliveryAgentApplicationNotificationDetailDTO;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,34 +25,46 @@ public class DeliveryAgentApplicationService
     private final DeliveryAgentApplicationRepository applications;
     private final UserRepository users;
     private final RoleRepository roles;
-    private final PasswordService passwords;
     private final DeliveryAgentApplicationMapper mapper;
+    private final Clock clock;
 
     DeliveryAgentApplicationService(DeliveryAgentApplicationRepository applications, UserRepository users,
-            RoleRepository roles, PasswordService passwords, DeliveryAgentApplicationMapper mapper)
+            RoleRepository roles, DeliveryAgentApplicationMapper mapper, Clock clock)
     {
         this.applications = applications;
         this.users = users;
         this.roles = roles;
-        this.passwords = passwords;
         this.mapper = mapper;
+        this.clock = clock;
     }
 
     @Transactional
-    public void submit(SubmitDeliveryAgentApplicationDTO request)
+    public DeliveryAgentApplicationDTO submit(Long customerId, SubmitCustomerDeliveryAgentApplicationDTO request)
     {
-        if (!request.password().equals(request.confirmPassword()))
+        // Serialize submissions with each other and with grants of the delivery agent
+        // role.
+        User customer = users.findByIdForUpdate(customerId).filter(User::isActive)
+                .orElseThrow(() -> new AccessDeniedException("An active customer account is required"));
+        if (customer.getRole().getName() != RoleName.CUSTOMER)
         {
-            throw new BadRequestException("Passwords must match");
+            throw new AccessDeniedException("A customer account is required");
         }
-        String email = EmailUtil.normalize(request.email());
-        if (applications.existsByEmailAndStatus(email, DeliveryAgentApplicationStatus.PENDING))
+        if (customer.availableRoles().contains(RoleName.DELIVERY_AGENT))
         {
-            throw new ConflictException("An application with this email is already pending");
+            throw new ConflictException("The account already has the delivery agent role");
         }
-        requireUnusedEmail(email);
-        applications.saveAndFlush(new DeliveryAgentApplication(email, request.firstName().strip(),
-                request.lastName().strip(), request.phoneNumber().strip(), passwords.hash(request.password())));
+        if (applications.existsByCustomerIdAndStatus(customerId, DeliveryAgentApplicationStatus.PENDING))
+        {
+            throw new ConflictException("The account already has a pending application");
+        }
+        return mapper.toDTO(applications
+                .saveAndFlush(new DeliveryAgentApplication(customer, request.title(), request.description())));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<DeliveryAgentApplicationDTO> getLatest(Long customerId)
+    {
+        return applications.findFirstByCustomerIdOrderByIdDesc(customerId).map(mapper::toDTO);
     }
 
     @Transactional(readOnly = true)
@@ -59,7 +74,55 @@ public class DeliveryAgentApplicationService
     }
 
     @Transactional
-    public DeliveryAgentApplicationDTO decide(Long id, DecideDeliveryAgentApplicationDTO request)
+    public DeliveryAgentApplicationDTO approve(Long id)
+    {
+        DeliveryAgentApplication application = requirePending(id);
+        if (application.getCustomerId() == null)
+        {
+            createLegacyAccount(application);
+        } else
+        {
+            User customer = users.findByIdForUpdate(application.getCustomerId()).orElseThrow();
+            customer.grantDeliveryAgentRole();
+        }
+        application.approve();
+        return mapper.toDTO(application);
+    }
+
+    @Transactional
+    public DeliveryAgentApplicationDTO reject(Long id, RejectDeliveryAgentApplicationDTO request)
+    {
+        DeliveryAgentApplication application = requirePending(id);
+        application.reject(request.rejectionReason(), clock.instant());
+        return mapper.toDTO(application);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DeliveryAgentApplicationNotificationDTO> getNotifications(Long customerId)
+    {
+        return applications.findAllByCustomerIdAndRejectedAtIsNotNullOrderByRejectedAtDescIdDesc(customerId).stream()
+                .map(mapper::toNotification).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public DeliveryAgentApplicationNotificationDetailDTO getNotification(Long customerId, Long id)
+    {
+        return mapper.toNotificationDetail(requireNotification(customerId, id));
+    }
+
+    @Transactional
+    public void markNotificationRead(Long customerId, Long id)
+    {
+        requireNotification(customerId, id).markNotificationRead();
+    }
+
+    private DeliveryAgentApplication requireNotification(Long customerId, Long id)
+    {
+        return applications.findByIdAndCustomerIdAndRejectedAtIsNotNull(id, customerId)
+                .orElseThrow(() -> new NotFoundException("Delivery agent application notification not found"));
+    }
+
+    private DeliveryAgentApplication requirePending(Long id)
     {
         DeliveryAgentApplication application = applications.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Delivery agent application not found"));
@@ -67,25 +130,17 @@ public class DeliveryAgentApplicationService
         {
             throw new ConflictException("Delivery agent application has already been decided");
         }
-        if (request.decision() == DecideDeliveryAgentApplicationDTO.Decision.APPROVED)
-        {
-            requireUnusedEmail(application.getEmail());
-            User user = mapper.toUser(application);
-            user.activate(application.getPasswordHash(), roles.findByName(RoleName.DELIVERY_AGENT).orElseThrow(), null);
-            users.saveAndFlush(user);
-            application.decide(DeliveryAgentApplicationStatus.APPROVED);
-        } else
-        {
-            application.decide(DeliveryAgentApplicationStatus.REJECTED);
-        }
-        return mapper.toDTO(application);
+        return application;
     }
 
-    private void requireUnusedEmail(String email)
+    private void createLegacyAccount(DeliveryAgentApplication application)
     {
-        if (users.existsByEmail(email))
+        if (users.existsByEmail(application.getEmail()))
         {
             throw new ConflictException("An account with this email already exists");
         }
+        User user = mapper.toUser(application);
+        user.activate(application.getPasswordHash(), roles.findByName(RoleName.DELIVERY_AGENT).orElseThrow(), null);
+        users.saveAndFlush(user);
     }
 }

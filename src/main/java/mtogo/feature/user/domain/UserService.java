@@ -5,14 +5,18 @@ import mtogo.feature.role.data.RoleRepository;
 import mtogo.exceptions.*;
 import mtogo.feature.user.data.*;
 import mtogo.feature.user.presentation.dto.request.LoginUserDTO;
+import mtogo.feature.user.presentation.dto.request.SelectLoginRoleDTO;
 import mtogo.feature.user.presentation.dto.request.RegisterUserDTO;
 import mtogo.feature.user.presentation.dto.request.UpdateCustomerProfileDTO;
 import mtogo.feature.user.presentation.dto.response.UserDTO;
 import mtogo.feature.user.presentation.dto.response.AuthenticatedUserDTO;
+import mtogo.feature.user.presentation.dto.response.LoginResultDTO;
+import mtogo.feature.user.presentation.dto.response.RoleSelectionDTO;
 import mtogo.security.JwtService;
 import mtogo.security.PasswordService;
 import mtogo.feature.address.domain.AddressValidator;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -55,7 +59,7 @@ public class UserService
     }
 
     @Transactional(readOnly = true)
-    public AuthenticatedUserDTO login(LoginUserDTO request)
+    public LoginResultDTO login(LoginUserDTO request)
     {
         User user = users.findByEmail(EmailUtil.normalize(request.email())).orElse(null);
         boolean matches = passwords.matches(request.password(), user == null ? null : user.getPasswordHash());
@@ -63,26 +67,37 @@ public class UserService
         {
             throw new UnauthorizedException("Invalid email or password");
         }
-        JwtService.IssuedToken token = tokens.issue(user.getId(), user.getSessionVersion());
-        return new AuthenticatedUserDTO(token.value(), "Bearer", token.expiresAt(), mapper.toDTO(user));
+        var availableRoles = user.availableRoles();
+        if (availableRoles.size() > 1)
+        {
+            return new RoleSelectionDTO(tokens.issueRoleSelection(user.getId(), user.getSessionVersion()),
+                    availableRoles);
+        }
+        return issueSession(user, availableRoles.getFirst());
+    }
+
+    @Transactional(readOnly = true)
+    public AuthenticatedUserDTO selectRole(SelectLoginRoleDTO request)
+    {
+        JwtService.VerifiedToken challenge = tokens.verifyRoleSelection(request.roleSelectionToken());
+        User user = requireCurrentSession(challenge);
+        if (!user.availableRoles().contains(request.role()))
+        {
+            throw new AccessDeniedException("The selected role is unavailable");
+        }
+        return issueSession(user, request.role());
     }
 
     @Transactional(readOnly = true)
     public UserDTO authenticate(String token)
     {
         JwtService.VerifiedToken verified = tokens.verify(token);
-        User user = requireActiveUser(verified.userId());
-        if (user.getSessionVersion() != verified.sessionVersion())
+        User user = requireCurrentSession(verified);
+        if (!user.availableRoles().contains(verified.role()))
         {
             throw new UnauthorizedException("Invalid access token");
         }
-        return mapper.toDTO(user);
-    }
-
-    @Transactional(readOnly = true)
-    public UserDTO getCurrent(Long userId)
-    {
-        return mapper.toDTO(requireActiveUser(userId));
+        return mapper.toDTO(user, verified.role());
     }
 
     @Transactional
@@ -97,6 +112,22 @@ public class UserService
     public void logout(Long userId)
     {
         users.revokeSessions(userId);
+    }
+
+    private AuthenticatedUserDTO issueSession(User user, RoleName role)
+    {
+        var token = tokens.issue(user.getId(), user.getSessionVersion(), role);
+        return new AuthenticatedUserDTO(token.value(), "Bearer", token.expiresAt(), mapper.toDTO(user, role));
+    }
+
+    private User requireCurrentSession(JwtService.VerifiedToken token)
+    {
+        User user = requireActiveUser(token.userId());
+        if (user.getSessionVersion() != token.sessionVersion())
+        {
+            throw new UnauthorizedException("Session has expired");
+        }
+        return user;
     }
 
     private User requireActiveUser(Long userId)

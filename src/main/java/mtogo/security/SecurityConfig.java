@@ -51,8 +51,7 @@ public class SecurityConfig
                         .requestMatchers(HttpMethod.GET, "/v1/restaurants", "/v1/restaurants/*/menus").permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
                         .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/v1/users", "/v1/users/login",
-                                "/v1/delivery-agent-applications")
+                        .requestMatchers(HttpMethod.POST, "/v1/users", "/v1/users/login", "/v1/users/login/role")
                         .permitAll().anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, exception) -> problems.write(request, response,
