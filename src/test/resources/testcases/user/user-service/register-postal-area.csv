@@ -1,0 +1,6 @@
+answer,postalArea,duplicateEmail,expected,expectedField,reason
+MATCHED,COMPLETE,false,ACCEPT,NULL,"DT: a postal area is stored with the city the check gives and Denmark"
+UNKNOWN,COMPLETE,false,BadRequestException,postalCode,"DT: a refused postal area stores no account or postal area"
+UNKNOWN,NONE,false,ACCEPT,NULL,"DT: a registration without a postal area is not checked"
+UNKNOWN,COMPLETE,true,ConflictException,NULL,"DT: a duplicate email is refused before the postal code is checked, so it spends no lookup"
+UNKNOWN,PARTIAL,true,BadRequestException,NULL,"DT: a partial postal area is refused before the duplicate email, as before the register check"

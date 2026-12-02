@@ -8,18 +8,23 @@ import org.springframework.util.StringUtils;
 @Component
 public class AddressMapper
 {
-    public Address toEntity(String code, String city, String country)
+    public Address toPostalArea(CheckedAddress postalArea)
+    {
+        return postalArea == null ? null : toPostalArea(postalArea.postalCode(), postalArea.city());
+    }
+
+    /**
+     * A postal area that isn't checked against the address register, such as a
+     * seeded user's. Returns {@code null} without a postal code.
+     */
+    public Address toPostalArea(String code, String city)
     {
         if (!StringUtils.hasText(code))
         {
             return null;
         }
-        PostalCode postalCode = new PostalCode();
-        postalCode.setCode(code.strip());
-        postalCode.setCity(city.strip());
-        postalCode.setCountry(country.strip());
         Address address = new Address();
-        address.setPostalCode(postalCode);
+        address.changeDeliveryAddress(null, code.strip(), city.strip());
         return address;
     }
 
@@ -41,7 +46,17 @@ public class AddressMapper
         return address;
     }
 
-    public void updateDeliveryAddress(Address address, String street, String code, String city)
+    public Address toDeliveryAddress(CheckedAddress checked)
+    {
+        return toDeliveryAddress(checked.street(), checked.postalCode(), checked.city());
+    }
+
+    public void updateDeliveryAddress(Address address, CheckedAddress checked)
+    {
+        updateDeliveryAddress(address, checked.street(), checked.postalCode(), checked.city());
+    }
+
+    private static void updateDeliveryAddress(Address address, String street, String code, String city)
     {
         address.changeDeliveryAddress(street.strip(), code, city.strip());
     }

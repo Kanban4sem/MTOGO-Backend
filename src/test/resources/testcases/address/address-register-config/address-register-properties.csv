@@ -1,0 +1,6 @@
+property,value,expected,reason
+base-url,https://register.example.test,https://register.example.test,"EP: a base URL binds"
+base-url," ",BindValidationException,"EP: a blank base URL stops the backend at startup"
+timeout,5s,PT5S,"EP: a timeout binds"
+timeout,"",BindValidationException,"EP: an empty timeout stops the backend at startup"
+timeout,soon,ConversionFailedException,"EP: a timeout that isn't a duration stops the backend at startup"

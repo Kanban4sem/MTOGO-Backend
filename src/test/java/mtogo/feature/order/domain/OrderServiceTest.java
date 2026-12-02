@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import mtogo.exceptions.ApiException;
+import mtogo.exceptions.BadRequestException;
+import mtogo.testsupport.FakeAddressRegister;
 import mtogo.feature.commission.domain.CommissionService;
 import mtogo.feature.commission.presentation.dto.request.ReplaceSalesTiersDTO;
 import mtogo.feature.commission.presentation.dto.request.SaveCommissionScaleDTO;
@@ -30,6 +32,7 @@ import mtogo.feature.order.presentation.dto.response.DeliveryAgentOrderDTO;
 import mtogo.feature.order.presentation.dto.response.OrderDTO;
 import mtogo.feature.order.presentation.dto.response.OrderLineDTO;
 import mtogo.feature.order.presentation.dto.response.RestaurantOrderDTO;
+import mtogo.testsupport.BrokenRuleUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,6 +54,8 @@ class OrderServiceTest extends CommissionTestData
     OrderService orders;
     @Autowired
     CommissionService commissions;
+    @Autowired
+    FakeAddressRegister register;
 
     // The scales a delivery can get, or none. With an order total of 125.00 DKK,
     // each gives different amounts.
@@ -201,6 +206,64 @@ class OrderServiceTest extends CommissionTestData
                 SELECT a.street FROM users u JOIN user_profiles p ON p.id = u.profile_id
                 LEFT JOIN addresses a ON a.id = p.address_id WHERE u.id = ?
                 """, String.class, customerId), is(expectedProfileStreet));
+    }
+
+    @ParameterizedTest(name = "[{index}] {4}")
+    @CsvFileSource(resources = "/testcases/order/order-service/place-delivery-address-register.csv", numLinesToSkip = 1, nullValues = "NULL")
+    @DisplayName("Place - checks only an entered delivery address against the address register")
+    void placeChecksEnteredAddressAgainstRegister(FakeAddressRegister.Answer answer, String source, String expected,
+            String expectedField, String reason)
+    {
+        long customerId = customer();
+        long defaultId = completeDefaultAddress(customerId);
+        long itemId = item(menu(restaurant("Requested", true), "Lunch", true), "Meal", true);
+        List<PlaceOrderDTO.OrderLine> lines = List.of(new PlaceOrderDTO.OrderLine(itemId, 1));
+        PlaceOrderDTO.DeliveryAddress entered = new PlaceOrderDTO.DeliveryAddress("Nørregade 10", "1165", "Kbh K");
+        PlaceOrderDTO request = switch (source)
+        {
+            case "ENTERED" -> new PlaceOrderDTO(lines, entered, "tok_visa", false, false, null);
+            case "ENTERED_AS_DEFAULT" -> new PlaceOrderDTO(lines, entered, "tok_visa", false, true, null);
+            case "SAVED" -> new PlaceOrderDTO(lines, null, "tok_visa", false, false, defaultId);
+            default -> new PlaceOrderDTO(lines, null, "tok_visa", true, false, null);
+        };
+        register.answer(answer);
+        long rowsBefore = orderRows();
+
+        if (expected.equals("ACCEPT"))
+        {
+            OrderDTO order = orders.place(customerId, request);
+            String expectedCity = source.startsWith("ENTERED") ? FakeAddressRegister.REGISTER_CITY : "Kongens Lyngby";
+            assertThat(order.deliveryAddress().city(), is(expectedCity));
+            assertThat(jdbc.queryForObject("""
+                    SELECT p.city FROM orders o JOIN addresses a ON a.id = o.delivery_address_id
+                    JOIN postal_codes p ON p.id = a.postal_code_id WHERE o.id = ?
+                    """, String.class, order.id()), is(expectedCity));
+            assertThat(defaultCity(customerId),
+                    is(source.equals("ENTERED_AS_DEFAULT") ? expectedCity : "Kongens Lyngby"));
+        } else
+        {
+            ApiException exception = assertThrows(ApiException.class, () -> orders.place(customerId, request));
+            assertThat(exception.getClass().getSimpleName(), is(expected));
+            assertThat(BrokenRuleUtil.fields(exception), contains(expectedField));
+            assertThat(orderRows(), is(rowsBefore));
+            assertThat(defaultCity(customerId), is("Kongens Lyngby"));
+        }
+    }
+
+    @Test
+    @DisplayName("Place - checks an entered delivery address before the payment")
+    void placeChecksAddressBeforePayment()
+    {
+        long customerId = customer();
+        long itemId = item(menu(restaurant("Requested", true), "Lunch", true), "Meal", true);
+        register.answer(FakeAddressRegister.Answer.UNKNOWN);
+
+        // A declined payment would answer PaymentRequiredException, had it been charged
+        // first.
+        ApiException exception = assertThrows(ApiException.class,
+                () -> orders.place(customerId, placeOrder(List.of(new PlaceOrderDTO.OrderLine(itemId, 1)), "decline")));
+
+        assertThat(exception, instanceOf(BadRequestException.class));
     }
 
     @Test
@@ -590,6 +653,31 @@ class OrderServiceTest extends CommissionTestData
     {
         long itemId = item(menu(restaurantId, "Lunch", true), "Meal", true);
         return orders.place(customerId, placeOrder(List.of(new PlaceOrderDTO.OrderLine(itemId, 1)), "tok_visa")).id();
+    }
+
+    // A complete default address on the customer's profile, which is also one of
+    // their saved delivery addresses.
+    private long completeDefaultAddress(long customerId)
+    {
+        long postalCodeId = jdbc.queryForObject("""
+                INSERT INTO postal_codes (code, city, country) VALUES ('2800', 'Kongens Lyngby', 'Denmark')
+                RETURNING id
+                """, Long.class);
+        long addressId = jdbc.queryForObject(
+                "INSERT INTO addresses (street, postal_code_id, is_default) VALUES ('Old Street 1', ?, true) RETURNING id",
+                Long.class, postalCodeId);
+        jdbc.update("UPDATE user_profiles SET address_id = ? WHERE id = (SELECT profile_id FROM users WHERE id = ?)",
+                addressId, customerId);
+        return addressId;
+    }
+
+    private String defaultCity(long customerId)
+    {
+        return jdbc.queryForObject("""
+                SELECT pc.city FROM users u JOIN user_profiles p ON p.id = u.profile_id
+                JOIN addresses a ON a.id = p.address_id JOIN postal_codes pc ON pc.id = a.postal_code_id
+                WHERE u.id = ?
+                """, String.class, customerId);
     }
 
     private static PlaceOrderDTO placeOrder(List<PlaceOrderDTO.OrderLine> lines, String paymentToken)

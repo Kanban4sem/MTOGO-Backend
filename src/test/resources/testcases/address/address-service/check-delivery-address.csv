@@ -1,0 +1,6 @@
+answer,expected,expectedField,expectedCity,expectedUnchecked,reason
+MATCHED,ACCEPT,NULL,Register City,0,"EP: an address the register matches is accepted with the register's city"
+OTHER_POSTAL_CODE,BadRequestException,deliveryAddress.postalCode,NULL,0,"EP: an address the register matches with another postal code is refused at the postal code"
+UNKNOWN,BadRequestException,deliveryAddress.street,NULL,0,"EP: an address the register doesn't know is refused at the street"
+UNAVAILABLE,ACCEPT,NULL,Kbh K,1,"EP: an address the register can't answer for is accepted unchecked with the entered city and counted"
+NOT_CHECKED,ACCEPT,NULL,Kbh K,0,"EP: with the register check off, an address is accepted with the entered city and not counted"

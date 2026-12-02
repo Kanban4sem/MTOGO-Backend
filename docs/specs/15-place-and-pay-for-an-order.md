@@ -1,6 +1,6 @@
 # Place and pay for an order
 
-**Version:** 7.0 · **Date:** 2026-12-02 · **Issue:** #15 · **Feature flag:** None
+**Version:** 8.0 · **Date:** 2026-12-02 · **Issue:** #15 · **Feature flag:** None
 
 ## Acceptance criteria
 
@@ -41,7 +41,7 @@ From #44:
 4. A customer can order available menu items on an active menu from a restaurant that is active and accepts orders. An unknown or unavailable item, an item on an inactive menu and an item from a restaurant that is deactivated or has turned off order acceptance are refused.
 5. Each order line copies the menu item's name and unit price when the order is placed. A later change to the menu item does not change the order.
 6. The order total is the sum of unit price times quantity over the order lines, in DKK. The customer never sends prices.
-7. A delivery address has a street, a four-digit postal code, a city and the country Denmark. A delivery address without a street, postal code or city is refused, and so is a postal code that is not exactly four digits.
+7. A delivery address has a street with a house number, a four-digit postal code, a city and the country Denmark. A delivery address without a street, postal code or city is refused, and so is a postal code that is not exactly four digits. A newly entered delivery address is checked against the address register, as described in [spec 111](111-validate-addresses-against-the-danish-address-register.md).
 8. The order is placed only when the mocked payment of the order total is confirmed. A declined payment creates no order, and the customer is told the payment was declined.
 9. The mocked payment declines the payment token `decline` and confirms any other payment token that is not blank.
 10. A placed order has the order status Placed and records when it was placed.
@@ -109,7 +109,7 @@ From #44:
 - Frontend views, the basket and the preview total: Kanban4sem/MTOGO-Frontend#8. The contract and the glossary terms are in a comment on that issue.
 - Moving an order after Placed: #16 and #17.
 - Storing payments, refunds and pay on delivery.
-- Validating postal codes against the real Danish list: #45.
+- Checking delivery addresses against the address register: [spec 111](111-validate-addresses-against-the-danish-address-register.md) (#111), which supersedes #45.
 - Delivery fees, service fees and commission: #23.
 - The frontend side of #66: Kanban4sem/MTOGO-Frontend#50.
 
@@ -205,3 +205,4 @@ Issue #18 exposed a Danish `statusName` alongside the status code on customer or
 | 5.1     | 2026-11-25 | Authentication has no flag                                      | #31   |
 | 6.0     | 2026-11-27 | Pause new orders at runtime                                     | #99   |
 | 7.0     | 2026-12-02 | Refuse orders from deactivated restaurants                      | #96   |
+| 8.0     | 2026-12-02 | Delivery addresses are checked against the address register     | #111  |

@@ -1,0 +1,5 @@
+answer,operation,expected,expectedField,reason
+MATCHED,CREATE,ACCEPT,NULL,"DT: a new address is saved with the city the check gives"
+UNKNOWN,CREATE,BadRequestException,street,"DT: a refused new address is not saved"
+MATCHED,UPDATE,ACCEPT,NULL,"DT: a changed address is saved with the city the check gives"
+UNKNOWN,UPDATE,BadRequestException,street,"DT: a refused change leaves the saved address as it was"

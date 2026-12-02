@@ -1,0 +1,10 @@
+category,result,expected,reason
+A,MATCH,Matched,"EP: category A, an exact match"
+B,MATCH,Matched,"EP: category B, a match with small differences"
+C,MATCH,Unknown,"EP: category C, an uncertain match"
+A,NONE,Unknown,"EP: no result"
+A,OTHER_POSTAL_CODE,Matched,"EP: a match with another postal code answers the register's postal code"
+NULL,MATCH,Unavailable,"EP: an answer without a category can't answer"
+A,WITHOUT_ADDRESS,Unavailable,"EP: a match without its address can't answer"
+A,WITHOUT_POSTAL_CODE,Unavailable,"EP: a match without its postal code can't answer"
+A,WITHOUT_CITY,Unavailable,"EP: a match without the name of its postal code can't answer"

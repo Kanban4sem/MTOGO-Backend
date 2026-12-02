@@ -1,0 +1,6 @@
+failure,expected,reason
+401,Unavailable,"EP: the register refuses the key"
+429,Unavailable,"EP: the quota is used up"
+500,Unavailable,"EP: the register answers with a server error"
+connectionError,Unavailable,"EP: the register can't be reached"
+timeout,Unavailable,"EP: the register answers slower than the timeout"

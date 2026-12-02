@@ -8,6 +8,8 @@ readonly WORK_DIR=/opt/mtogo/load-test
 readonly LOCK_FILE=/opt/mtogo/deploy.lock
 readonly STAGE_URL=https://stage.mtogo.saldic.dev
 readonly GUIDE=docs/load-testing.md
+# The backend logs this at startup without the address register key (#111).
+readonly REGISTER_OFF_LINE="Address register check is off"
 
 fail() {
   echo "STOP: $*" >&2
@@ -139,7 +141,15 @@ compose stop backend
 BEFORE="$(row_counts)"
 compose exec -T db pg_dump -U mtogo -d mtogo -Fc > "$DUMP"
 compose exec -T db pg_restore --list < "$DUMP" > /dev/null
-compose up -d --wait --wait-timeout 180 backend
+# An empty key set here wins over stage's .env, so the load test never spends the address register's quota.
+# The restore starts the backend with the key again.
+BACKEND_UP_AT="$(utc_now)"
+ADDRESS_REGISTER_API_KEY='' compose up -d --wait --wait-timeout 180 backend
+# Read into a variable first: grep -q under pipefail could fail the pipe it stops reading.
+BACKEND_LOG="$(compose logs --no-color --since "$BACKEND_UP_AT" backend)"
+grep -qF "$REGISTER_OFF_LINE" <<< "$BACKEND_LOG" \
+  || fail "stage's backend did not log '$REGISTER_OFF_LINE', so the load test could call the address register"
+echo "Stage's backend runs without the address register key until the restore."
 STEP=dumped
 echo "Dump $DUMP checked ($(stat -c %s "$DUMP") bytes, mode $(stat -c %a "$DUMP"))."
 echo "Row counts before the run:"

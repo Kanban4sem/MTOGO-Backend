@@ -29,6 +29,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
       CORS_ALLOWED_ORIGIN: https://${PUBLIC_HOST}
+      # The address register's live key (ADR-012). Only stage's .env sets it. Without it the backend checks only house numbers.
+      ADDRESS_REGISTER_API_KEY: ${ADDRESS_REGISTER_API_KEY:-}
     networks:
       default:
       web:

@@ -1,7 +1,6 @@
 package mtogo.exceptions;
 
 import java.lang.annotation.Annotation;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -46,9 +45,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler
     public static final String ACCESS_DENIED = "Access is denied";
 
     private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-    private static final Comparator<BrokenRuleDTO> BY_FIELD = Comparator
-            .comparing(BrokenRuleDTO::field, Comparator.nullsFirst(Comparator.naturalOrder()))
-            .thenComparing(BrokenRuleDTO::message);
 
     private final ObjectMapper mapper;
 
@@ -127,7 +123,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler
 
     private static void addErrors(ErrorResponse exception, Stream<BrokenRuleDTO> rules)
     {
-        List<BrokenRuleDTO> errors = rules.sorted(BY_FIELD).toList();
+        List<BrokenRuleDTO> errors = rules.sorted(BrokenRuleDTO.BY_FIELD).toList();
         LOG.warn("Request failed with 400: {}", errors);
         exception.getBody().setProperty("errors", errors);
     }

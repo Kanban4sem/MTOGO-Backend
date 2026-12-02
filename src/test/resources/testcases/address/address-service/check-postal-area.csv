@@ -1,0 +1,6 @@
+answer,hasPostalArea,expected,expectedField,expectedCity,expectedUnchecked,reason
+MATCHED,true,ACCEPT,NULL,Register City,0,"EP: a postal code the register knows is accepted with the register's city"
+UNKNOWN,true,BadRequestException,postalCode,NULL,0,"EP: a postal code the register doesn't know is refused at the postal code"
+UNAVAILABLE,true,ACCEPT,NULL,Hellerup C,1,"EP: a postal code the register can't answer for is accepted unchecked with the entered city and counted"
+NOT_CHECKED,true,ACCEPT,NULL,Hellerup C,0,"EP: with the register check off, a postal code is accepted with the entered city and not counted"
+UNKNOWN,false,ACCEPT,NULL,NULL,0,"EP: a registration without a postal area is not checked"

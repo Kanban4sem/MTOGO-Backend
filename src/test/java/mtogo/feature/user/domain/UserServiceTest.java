@@ -3,7 +3,10 @@ package mtogo.feature.user.domain;
 import mtogo.testsupport.SharedDatabase;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import mtogo.exceptions.ApiException;
+import mtogo.testsupport.FakeAddressRegister;
+import mtogo.testsupport.BrokenRuleUtil;
 import mtogo.exceptions.UnauthorizedException;
 import mtogo.feature.user.presentation.dto.request.LoginUserDTO;
 import mtogo.feature.user.presentation.dto.request.RegisterUserDTO;
@@ -28,6 +31,8 @@ class UserServiceTest
     JdbcTemplate jdbc;
     @Autowired
     PasswordEncoder passwords;
+    @Autowired
+    FakeAddressRegister register;
 
     @BeforeEach
     void cleanAccounts()
@@ -70,6 +75,46 @@ class UserServiceTest
         } else
         {
             assertNull(result.profile().address());
+        }
+    }
+
+    @ParameterizedTest(name = "[{index}] {5}")
+    @CsvFileSource(resources = "/testcases/user/user-service/register-postal-area.csv", numLinesToSkip = 1, nullValues = "NULL")
+    @DisplayName("Register - checks the postal code of a postal area against the address register and stores Denmark")
+    void registerChecksPostalArea(FakeAddressRegister.Answer answer, String postalArea, boolean duplicateEmail,
+            String expected, String expectedField, String reason)
+    {
+        if (duplicateEmail)
+        {
+            users.register(registration("customer@example.test", null, false, "Customer123!"));
+        }
+        boolean hasPostalArea = postalArea.equals("COMPLETE");
+        boolean isPartial = postalArea.equals("PARTIAL");
+        var request = new RegisterUserDTO("Jonas", "Tester", "customer@example.test", "Customer123!", "Customer123!",
+                null, null, hasPostalArea || isPartial ? " 2900 " : null, hasPostalArea ? " Hellerup C " : null,
+                hasPostalArea ? " danmark " : null);
+        register.answer(answer);
+
+        if (expected.equals("ACCEPT"))
+        {
+            var address = users.register(request).profile().address();
+            if (hasPostalArea)
+            {
+                List<String> expectedArea = List.of("2900", FakeAddressRegister.REGISTER_CITY, "Denmark");
+                assertEquals(expectedArea, List.of(address.postalCode(), address.city(), address.country()));
+                assertEquals(expectedArea,
+                        List.of(jdbc.queryForMap("SELECT code, city, country FROM postal_codes").values().toArray()));
+            } else
+            {
+                assertNull(address);
+            }
+        } else
+        {
+            ApiException exception = assertThrows(ApiException.class, () -> users.register(request));
+            assertEquals(expected, exception.getClass().getSimpleName());
+            assertEquals(expectedField == null ? List.of() : List.of(expectedField), BrokenRuleUtil.fields(exception));
+            assertEquals(duplicateEmail ? 1L : 0L, jdbc.queryForObject("SELECT count(*) FROM users", Long.class));
+            assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM postal_codes", Long.class));
         }
     }
 

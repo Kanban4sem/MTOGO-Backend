@@ -1,0 +1,7 @@
+answer,source,expected,expectedField,reason
+MATCHED,ENTERED,ACCEPT,NULL,"DT: an entered address is stored with the city the check gives"
+UNKNOWN,ENTERED,BadRequestException,deliveryAddress.street,"DT: a refused entered address leaves no order, order line or address"
+MATCHED,ENTERED_AS_DEFAULT,ACCEPT,NULL,"DT: the default saved at checkout is the checked address"
+UNKNOWN,ENTERED_AS_DEFAULT,BadRequestException,deliveryAddress.street,"DT: a refused address is not saved as the default"
+UNKNOWN,SAVED,ACCEPT,NULL,"DT: a saved delivery address is not checked again"
+UNKNOWN,DEFAULT,ACCEPT,NULL,"DT: the profile default is not checked again"

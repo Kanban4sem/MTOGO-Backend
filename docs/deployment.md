@@ -60,6 +60,24 @@ The `demo` Spring profile seeds demo restaurants, users and a year of orders, as
 - **Once:** the demo data is seeded once and its times are relative to that start. Restarting or deploying a new version never adds, changes or repairs it.
 - **Prod:** never set `SPRING_PROFILES_ACTIVE=demo` on prod. `deploy.sh` refuses a prod deployment while prod's `backend.env` activates the `demo` profile, alone or with other profiles. The guard applies once the new `deploy.sh` is installed on the droplet with `sudo install`, as in #11.
 
+## Address register key
+
+The backend checks the addresses customers enter against the address register through DanskAdresseAPI, only when it has the live key in `ADDRESS_REGISTER_API_KEY` ([ADR-012](adr/012-address-register.md)). `compose.yml` passes the key from the `.env` next to it.
+
+- **Stage** has the key, in `/opt/mtogo/stage/.env`. Keep a copy in the team's password manager. To set or change it:
+
+  ```bash
+  cd /opt/mtogo/stage
+  sudo -u deploy nano .env                       # ADDRESS_REGISTER_API_KEY=<live key>
+  sudo -u deploy docker compose up -d backend
+  ```
+
+- **Prod** has no key: its `.env` leaves `ADDRESS_REGISTER_API_KEY` out, so prod checks only house numbers.
+
+Without the key, the backend logs `Address register check is off` once at startup. Check stage with `sudo -u deploy docker compose logs backend | grep "Address register"`: after a start with the key, the line is missing.
+
+When the register doesn't answer within 2 seconds, answers with an error or refuses the call, such as `429` when the month's quota is used up, the backend accepts the address unchecked. It logs a warning, `Address accepted unchecked`, and counts the metric `mtogo_addresses_unchecked_total`. Stage, the frontend's address suggestions and every developer who uses the team's key share one account's quota of 1,000 calls a month.
+
 ## Monitoring
 
 Prometheus and Grafana watch stage and prod from the same droplet ([ADR-008](adr/008-monitoring-with-prometheus-and-grafana.md)). Grafana is at `https://grafana.mtogo.saldic.dev`, behind a login. The stack is its own compose project in `deploy/monitoring/`, installed and updated by hand in `/opt/mtogo/monitoring`. No workflow and no `deploy.sh` touches it, and stopping it with `docker compose down` doesn't affect stage or prod.

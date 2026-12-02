@@ -1,6 +1,8 @@
 package mtogo.feature.user.domain;
 
+import mtogo.feature.address.domain.Address;
 import mtogo.feature.address.domain.AddressMapper;
+import mtogo.feature.address.domain.CheckedAddress;
 import mtogo.feature.role.domain.RoleName;
 import mtogo.feature.user.presentation.dto.request.RegisterUserDTO;
 import mtogo.feature.user.presentation.dto.request.UpdateCustomerProfileDTO;
@@ -19,7 +21,21 @@ public class UserMapper
         this.addresses = addresses;
     }
 
-    public User toEntity(RegisterUserDTO request)
+    public User toEntity(RegisterUserDTO request, CheckedAddress postalArea)
+    {
+        return toEntity(request, addresses.toPostalArea(postalArea));
+    }
+
+    /**
+     * A seeded user, whose postal area is written in the code and isn't checked
+     * against the address register.
+     */
+    public User toSeededEntity(RegisterUserDTO request)
+    {
+        return toEntity(request, addresses.toPostalArea(request.postalCode(), request.city()));
+    }
+
+    private static User toEntity(RegisterUserDTO request, Address postalArea)
     {
         User user = new User();
         user.setEmail(EmailUtil.normalize(request.email()));
@@ -28,7 +44,7 @@ public class UserMapper
         profile.setLastName(request.lastName().strip());
         profile.setPhoneNumber(request.phoneNumber());
         profile.setPreferredLanguage(request.preferredLanguage());
-        profile.setAddress(addresses.toEntity(request.postalCode(), request.city(), request.country()));
+        profile.setAddress(postalArea);
         user.setProfile(profile);
         return user;
     }

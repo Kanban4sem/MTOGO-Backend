@@ -9,6 +9,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record ValidationProblemDTO(@Schema(example = "Bad Request") String title, @Schema(example = "400") int status,
         @Schema(example = "Invalid request content.") String detail,
         @Schema(example = "/v1/admin/commission-scales/tiers") String instance,
-        @Schema(description = "One entry per broken rule, sorted by field. Absent when the 400 comes from a business rule") List<BrokenRuleDTO> errors)
+        @Schema(description = "One entry per broken rule, sorted by field. A 400 from a business rule has it only when the rule belongs to fields, such as an address the address register doesn't know") List<BrokenRuleDTO> errors)
 {
 }

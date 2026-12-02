@@ -14,7 +14,9 @@ import mtogo.feature.user.presentation.dto.response.LoginResultDTO;
 import mtogo.feature.user.presentation.dto.response.RoleSelectionDTO;
 import mtogo.security.JwtService;
 import mtogo.security.PasswordService;
+import mtogo.feature.address.domain.AddressService;
 import mtogo.feature.address.domain.AddressValidator;
+import mtogo.feature.address.domain.CheckedAddress;
 import org.springframework.stereotype.Service;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,16 +29,18 @@ public class UserService
     private final UserMapper mapper;
     private final PasswordService passwords;
     private final AddressValidator addressValidator;
+    private final AddressService addressService;
     private final JwtService tokens;
 
     public UserService(UserRepository users, RoleRepository roles, UserMapper mapper, PasswordService passwords,
-            AddressValidator addressValidator, JwtService tokens)
+            AddressValidator addressValidator, AddressService addressService, JwtService tokens)
     {
         this.users = users;
         this.roles = roles;
         this.mapper = mapper;
         this.passwords = passwords;
         this.addressValidator = addressValidator;
+        this.addressService = addressService;
         this.tokens = tokens;
     }
 
@@ -53,7 +57,11 @@ public class UserService
         {
             throw new ConflictException("An account with this email already exists");
         }
-        User user = mapper.toEntity(request);
+        // After the email check, so a duplicate registration spends none of the
+        // address register's quota.
+        CheckedAddress postalArea = addressService.checkPostalArea(RegisterUserDTO.POSTAL_AREA_PATHS,
+                request.postalCode(), request.city());
+        User user = mapper.toEntity(request, postalArea);
         user.activate(passwords.hash(request.password()), roles.findByName(RoleName.CUSTOMER).orElseThrow(), null);
         return mapper.toDTO(users.saveAndFlush(user));
     }

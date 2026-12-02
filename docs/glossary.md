@@ -1,6 +1,6 @@
 # Glossary
 
-**Version:** 2.0 · **Date:** 2026-12-02
+**Version:** 3.0 · **Date:** 2026-12-02
 
 The domain language of MTOGO. Code, issues, specs and documentation call each concept by the name recorded here, as described in [CONTRIBUTING](../CONTRIBUTING.md#language). Terms are added while an issue is grilled.
 
@@ -58,8 +58,12 @@ The sum of unit price times quantity over an order's lines, in DKK.
 _Avoid_: Amount, sum, price
 
 **Delivery address**:
-The street, postal code, city and country an order is delivered to.
+The street, house number, postal code, city and country an order is delivered to. A newly entered delivery address is checked against the address register.
 _Avoid_: Shipping address, location
+
+**Address register**:
+Denmark's official register of addresses (DAR), which tells whether a street, house number and postal code make up a real address.
+_Avoid_: DAWA, address API, address database
 
 **Order status**:
 The point an order has reached in its lifecycle: Placed, Accepted, Rejected, Ready, PickedUp or Delivered.
@@ -199,3 +203,4 @@ _Avoid_: Bonus budget
 | 1.2     | 2026-12-02 | Add delivery agent applications                       | #110  |
 | 1.3     | 2026-12-02 | Define restaurant activation and order acceptance     | #96   |
 | 2.0     | 2026-12-02 | Link delivery agent applications to customer accounts | #112  |
+| 3.0     | 2026-12-02 | Add address register                                  | #111  |

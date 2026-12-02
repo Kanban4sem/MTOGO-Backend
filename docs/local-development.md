@@ -25,6 +25,18 @@ Two services are mocked locally:
 - **Payment:** the payment token `decline` is declined and any other token is confirmed.
 - **SMS:** when an order's status changes and the customer has a phone number, the mock SMS provider logs the message at debug level.
 
+## Address register
+
+Addresses that customers enter are checked against the address register through DanskAdresseAPI, as described in the [spec](specs/111-validate-addresses-against-the-danish-address-register.md) and [ADR-012](adr/012-address-register.md). By default the backend has no key: it logs `Address register check is off` at startup and checks only that a street has a house number. Tests never call the register, with or without a key.
+
+To try the real register, put a live key in your own `.env` and restart the backend:
+
+```bash
+ADDRESS_REGISTER_API_KEY=<live key>
+```
+
+Use a key from your own DanskAdresseAPI account where you can. Every check spends a call of the key's account quota, 1,000 calls a month on the free plan. The team's key shares its quota with stage and the frontend's address suggestions, and a used-up quota makes stage accept addresses unchecked until the next month. Remove the key from `.env` when you're done.
+
 ## Try the API
 
 Every endpoint, request and response is documented in Swagger UI at `/swagger-ui/index.html`, and the OpenAPI specification is at `/v3/api-docs`. Both are open without authentication, like `GET /v1/features`. Every other endpoint requires a login. Health and metrics are not on the API port: `GET /actuator/health` and `GET /actuator/prometheus` are on management port 8081, open without a login and reachable only on the Docker network (ADR-007).

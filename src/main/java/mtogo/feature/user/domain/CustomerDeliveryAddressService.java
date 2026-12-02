@@ -7,6 +7,8 @@ import mtogo.exceptions.NotFoundException;
 import mtogo.exceptions.UnauthorizedException;
 import mtogo.feature.address.domain.Address;
 import mtogo.feature.address.domain.AddressMapper;
+import mtogo.feature.address.domain.AddressService;
+import mtogo.feature.address.domain.CheckedAddress;
 import mtogo.feature.address.presentation.dto.request.SaveDeliveryAddressDTO;
 import mtogo.feature.address.presentation.dto.response.SavedDeliveryAddressDTO;
 import mtogo.feature.user.data.UserRepository;
@@ -19,11 +21,13 @@ public class CustomerDeliveryAddressService
 {
     private final UserRepository users;
     private final AddressMapper addresses;
+    private final AddressService addressService;
 
-    public CustomerDeliveryAddressService(UserRepository users, AddressMapper addresses)
+    public CustomerDeliveryAddressService(UserRepository users, AddressMapper addresses, AddressService addressService)
     {
         this.users = users;
         this.addresses = addresses;
+        this.addressService = addressService;
     }
 
     @Transactional(readOnly = true)
@@ -44,7 +48,7 @@ public class CustomerDeliveryAddressService
     public SavedDeliveryAddressDTO create(Long customerId, SaveDeliveryAddressDTO request)
     {
         UserProfile profile = activeProfile(users.findByIdForUpdate(customerId));
-        Address address = addresses.toDeliveryAddress(request.street(), request.postalCode(), request.city());
+        Address address = addresses.toDeliveryAddress(check(request));
         profile.getSavedDeliveryAddresses().add(address);
         users.flush();
         return addresses.toSavedDeliveryAddressDTO(address);
@@ -55,7 +59,7 @@ public class CustomerDeliveryAddressService
     {
         UserProfile profile = activeProfile(users.findByIdForUpdate(customerId));
         Address address = requireAddress(profile, addressId);
-        addresses.updateDeliveryAddress(address, request.street(), request.postalCode(), request.city());
+        addresses.updateDeliveryAddress(address, check(request));
         return addresses.toSavedDeliveryAddressDTO(address);
     }
 
@@ -71,6 +75,12 @@ public class CustomerDeliveryAddressService
         {
             profile.getSavedDeliveryAddresses().remove(address);
         }
+    }
+
+    private CheckedAddress check(SaveDeliveryAddressDTO request)
+    {
+        return addressService.checkDeliveryAddress(SaveDeliveryAddressDTO.PATHS, request.street(), request.postalCode(),
+                request.city());
     }
 
     private static UserProfile activeProfile(Optional<User> user)

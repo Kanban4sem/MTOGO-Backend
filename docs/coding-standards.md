@@ -1,6 +1,6 @@
 # Coding Standards
 
-**Version:** 10.0 · **Date:** 2026-11-30
+**Version:** 11.0 · **Date:** 2026-12-02
 
 ## Overview
 
@@ -171,7 +171,7 @@ A request that breaks a Bean Validation rule gets `400` with Spring's `detail` a
 }
 ```
 
-A `400` from an `ApiException` subclass keeps its own `detail` and has no `errors`. `ValidationProblemConfig` documents the response, as `ValidationProblemDTO`, on the `400` of every endpoint with a `@Valid` parameter or a constraint on a parameter, inside its type or on the method. Any other exception becomes a generic `500`.
+A `400` from `BadRequestException` keeps its own `detail`. When the broken rule belongs to fields of the request, such as a well-formed value that doesn't exist, it also carries `errors` in the same form, so the client can show the message at the field. Other `ApiException` subclasses have no `errors`. `ValidationProblemConfig` documents the response, as `ValidationProblemDTO`, on the `400` of every endpoint with a `@Valid` parameter or a constraint on a parameter, inside its type or on the method. Any other exception becomes a generic `500`.
 
 - All exceptions are unchecked.
 - **Keep the cause:** `new NotFoundException("Order not found with id: " + id, e)`.
@@ -402,3 +402,4 @@ The API documentation is generated from the code with springdoc-openapi. The spe
 | 9.3     | 2026-11-25 | The FeatureGate example is restored from git, since the auth flag is removed             | #31      |
 | 9.4     | 2026-11-26 | `GlobalExceptionHandler` returns the `403` when `@PreAuthorize` denies a request         | #69      |
 | 10.0    | 2026-11-30 | A failed Bean Validation check names each broken rule in `errors`                        | #102     |
+| 11.0    | 2026-12-02 | A `400` from `BadRequestException` may name the broken fields in `errors`                | #111     |

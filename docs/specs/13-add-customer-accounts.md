@@ -1,6 +1,6 @@
 # Add customer accounts
 
-**Version:** 5.0 · **Date:** 2026-12-02 · **Issue:** #13 · **Feature flag:** None (`authEnabled` removed in #31)
+**Version:** 6.0 · **Date:** 2026-12-02 · **Issue:** #13 · **Feature flag:** None (`authEnabled` removed in #31)
 
 ## Acceptance criteria
 
@@ -13,7 +13,7 @@ Copied from #13. The issue is the source: change the issue first, then this copy
 
 1. A customer registers with firstName, lastName, email, password and confirmPassword. Email is normalized to lowercase. Duplicate normalized emails return 409.
 2. Password and confirmPassword must match. Passwords contain at least 8 characters and at most 72 UTF-8 bytes. Passwords are never stored or returned in plaintext.
-3. The profile accepts optional phoneNumber and preferredLanguage (da or en, default da). postalCode, city and country are optional but must be supplied together. These are the fields currently offered by the frontend; no street field is invented.
+3. The profile accepts optional phoneNumber and preferredLanguage (da or en, default da). postalCode, city and country are optional but must be supplied together. A postal area must be in Denmark, and its postal code must have four digits and is checked against the address register, as described in [spec 111](111-validate-addresses-against-the-danish-address-register.md). These are the fields currently offered by the frontend; no street field is invented.
 4. Registration always creates an active CUSTOMER account, regardless of any role supplied by the client.
 5. A user logs in with email and password. Unknown emails, incorrect passwords and inactive accounts return the same 401 detail.
 6. Single-role login returns an accessToken, tokenType (Bearer), expiresAt and user profile. A user with both customer and delivery-agent roles first receives a role-selection token and the available roles, then exchanges the challenge and a role for the same session response. Access tokens are valid for 15 minutes by default. Role-selection tokens expire after two minutes.
@@ -128,3 +128,4 @@ JWT authentication is proposed for developer review. No deployed server or exist
 | 3.1     | 2026-11-25 | Acceptance criteria ticked to match the issue                   | #72   |
 | 4.0     | 2026-11-27 | Pause login and registration at runtime                         | #99   |
 | 5.0     | 2026-12-02 | Add role selection and bind an active role to each session      | #112  |
+| 6.0     | 2026-12-02 | The postal area is checked against the address register         | #111  |

@@ -27,8 +27,8 @@ public class Address
     private boolean isDefault;
 
     /**
-     * Changes the delivery address. MTOGO delivers in Denmark only, so the country
-     * is always Denmark.
+     * Changes the delivery address, or the postal area from registration, which has
+     * no street. MTOGO delivers in Denmark only, so the country is always Denmark.
      */
     public void changeDeliveryAddress(String street, String code, String city)
     {

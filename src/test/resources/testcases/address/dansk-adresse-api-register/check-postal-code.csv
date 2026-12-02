@@ -1,0 +1,4 @@
+status,name,expected,reason
+200,København K,Matched,"EP: a postal code the register knows"
+200,NULL,Unavailable,"EP: a known postal code without its name can't answer"
+404,NULL,Unknown,"EP: a postal code the register doesn't know"

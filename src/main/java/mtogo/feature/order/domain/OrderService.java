@@ -13,6 +13,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import mtogo.feature.address.domain.Address;
 import mtogo.feature.address.domain.AddressMapper;
+import mtogo.feature.address.domain.AddressService;
+import mtogo.feature.address.domain.CheckedAddress;
 import mtogo.feature.address.domain.PostalCode;
 import mtogo.feature.address.presentation.dto.response.SavedDeliveryAddressDTO;
 import mtogo.exceptions.*;
@@ -51,14 +53,16 @@ public class OrderService
     private final OrderMapper mapper;
     private final IPaymentProvider payments;
     private final AddressMapper addresses;
+    private final AddressService addressService;
     private final CustomerDeliveryAddressService savedAddresses;
     private final ApplicationEventPublisher events;
     private final CommissionService commissions;
     private final Clock clock;
 
     public OrderService(OrderRepository orders, MenuItemRepository menuItems, UserRepository users, OrderMapper mapper,
-            IPaymentProvider payments, AddressMapper addresses, CustomerDeliveryAddressService savedAddresses,
-            ApplicationEventPublisher events, CommissionService commissions, Clock clock)
+            IPaymentProvider payments, AddressMapper addresses, AddressService addressService,
+            CustomerDeliveryAddressService savedAddresses, ApplicationEventPublisher events,
+            CommissionService commissions, Clock clock)
     {
         this.orders = orders;
         this.menuItems = menuItems;
@@ -66,6 +70,7 @@ public class OrderService
         this.mapper = mapper;
         this.payments = payments;
         this.addresses = addresses;
+        this.addressService = addressService;
         this.savedAddresses = savedAddresses;
         this.events = events;
         this.commissions = commissions;
@@ -74,7 +79,9 @@ public class OrderService
 
     /**
      * Places an order for the customer, charging the order total first. Nothing is
-     * saved unless the payment is confirmed.
+     * saved unless the payment is confirmed. An entered delivery address is checked
+     * against the address register before the payment; a saved one is not checked
+     * again.
      */
     @Transactional
     public OrderDTO place(Long customerId, PlaceOrderDTO request)
@@ -282,8 +289,10 @@ public class OrderService
         {
             return copyDefaultAddress(customer);
         }
-        PlaceOrderDTO.DeliveryAddress address = request.deliveryAddress();
-        return addresses.toDeliveryAddress(address.street(), address.postalCode(), address.city());
+        PlaceOrderDTO.DeliveryAddress entered = request.deliveryAddress();
+        CheckedAddress checked = addressService.checkDeliveryAddress(PlaceOrderDTO.DELIVERY_ADDRESS_PATHS,
+                entered.street(), entered.postalCode(), entered.city());
+        return addresses.toDeliveryAddress(checked);
     }
 
     private Map<Long, MenuItem> requireMenuItems(List<PlaceOrderDTO.OrderLine> lines)

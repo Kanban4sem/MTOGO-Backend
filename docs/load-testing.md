@@ -69,6 +69,8 @@ docker run --rm --add-host=host.docker.internal:host-gateway \
 
 Don't add `--add-host` on Docker Desktop: it replaces Docker Desktop's own `host.docker.internal` with an address the backend doesn't answer on, and every request times out.
 
+Run the local backend without `ADDRESS_REGISTER_API_KEY`. With a key, every order the smoke run places checks its address against the address register and spends that key's quota, as described in [Address register](local-development.md#address-register).
+
 It must end with exit code 0 and `checks_failed: 0.00%`. A failed check doesn't change the exit code, so read the summary. To check that the abort works, add `-e ABORT_P95_MS=1`: the run must stop on its own after 1 minute with exit code 99.
 
 `load-test/results/` is in `.gitignore`.
@@ -123,7 +125,7 @@ The window is the time between the snapshot and the restore. The restore removes
    tmux new -s loadtest 'sudo -u deploy /opt/mtogo/load-test/stage-window.sh'
    ```
 
-   It prints the path of its log and its sha256, and takes the deploy lock. It then prints the database container it found, which must be `stage-db-1` in compose project `stage`, and the backend tag. It stops stage's backend, counts the rows of every table, dumps stage's database, checks the dump and starts the backend again. Finally it prints the row counts and the start time. A deployment that arrives during the window waits for the lock, or fails if its SSH connection drops, and is re-run after the window.
+   It prints the path of its log and its sha256, and takes the deploy lock. It then prints the database container it found, which must be `stage-db-1` in compose project `stage`, and the backend tag. It stops stage's backend, counts the rows of every table, dumps stage's database, checks the dump and starts the backend again without the address register key, so the load test never calls the register. It stops unless the backend has logged `Address register check is off`. Finally it prints the row counts and the start time. The restore starts the backend with the key again. A deployment that arrives during the window waits for the lock, or fails if its SSH connection drops, and is re-run after the window.
 
    When your SSH connection drops, the script keeps running. Log in again and get back to it with `tmux attach -t loadtest`.
 
@@ -160,8 +162,8 @@ The window is the time between the snapshot and the restore. The restore removes
 
 The script tells you what it left behind. Its last lines are also in the log.
 
-- **During the snapshot:** stage's database is unchanged. The script deletes the unfinished dump and starts stage's backend again. If that fails, start it with the last command of the manual restore.
-- **Before the restore** (an error, Ctrl-C, or `tmux kill-session`): stage's backend keeps running with the test data and the dump is kept. Restore by hand.
+- **During the snapshot**, or when the backend didn't log that the address register check is off: stage's database is unchanged. The script deletes the unfinished dump and starts stage's backend again, with its key. If that fails, start it with the last command of the manual restore. Check that `ADDRESS_REGISTER_API_KEY=''` still empties the key, for example that stage's `compose.yml` passes it as described in [Address register key](deployment.md#address-register-key), before you try again.
+- **Before the restore** (an error, Ctrl-C, or `tmux kill-session`): stage's backend keeps running with the test data and without the address register key, and the dump is kept. Restore by hand, which starts the backend with the key again.
 - **During the restore:** stage's backend stays stopped and the dump is kept. Finish the restore by hand.
 - **After the restore, when a check fails:** the dump is kept. Compare the row counts in the log and restore by hand if they differ.
 

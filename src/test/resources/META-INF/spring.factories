@@ -1,1 +1,2 @@
 org.springframework.test.context.ContextCustomizerFactory=mtogo.testsupport.SharedDatabaseContextCustomizerFactory
+org.springframework.test.context.TestExecutionListener=mtogo.testsupport.FakeAddressRegisterReset

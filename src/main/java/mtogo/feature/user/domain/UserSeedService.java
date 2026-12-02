@@ -100,7 +100,7 @@ public class UserSeedService
 
     private User toUser(SeededUser seededUser, Role role, String passwordHash)
     {
-        User user = mapper.toEntity(seededUser.registration());
+        User user = mapper.toSeededEntity(seededUser.registration());
         user.activate(passwordHash, role, restaurantOf(seededUser));
         return user;
     }

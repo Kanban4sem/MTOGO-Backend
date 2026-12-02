@@ -11,6 +11,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import io.restassured.http.ContentType;
+import mtogo.testsupport.FakeAddressRegister;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,8 @@ class UserControllerTest
     JdbcTemplate jdbc;
     @Autowired
     PasswordEncoder passwords;
+    @Autowired
+    FakeAddressRegister register;
 
     @BeforeEach
     void cleanAccounts()
@@ -123,7 +126,8 @@ class UserControllerTest
                 Map.of("street", "Testvej 67", "postalCode", "2900", "city", "Hellerup"));
         if (field.endsWith("Length"))
         {
-            address.put(field.replace("Length", ""), "a".repeat(Integer.parseInt(value)));
+            address.put(field.replace("Length", ""),
+                    valueWithLength(field.replace("Length", ""), Integer.parseInt(value)));
         } else
         {
             address.put(field, value);
@@ -134,6 +138,32 @@ class UserControllerTest
                 .statusCode(expected);
         given().port(port).auth().oauth2(token).get(collection).then().statusCode(200).body("size()",
                 is(expected == 201 ? 1 : 0));
+    }
+
+    @Test
+    @DisplayName("Save delivery address - an address the address register doesn't know is a 400 naming the street")
+    void unknownSavedDeliveryAddressNamesStreet()
+    {
+        given().port(port).contentType(ContentType.JSON).body(registration()).post("/v1/users").then().statusCode(201);
+        register.answer(FakeAddressRegister.Answer.UNKNOWN);
+
+        given().port(port).auth().oauth2(login("CUSTOMER")).contentType(ContentType.JSON)
+                .body(Map.of("street", "Testvej 67", "postalCode", "2900", "city", "Hellerup"))
+                .post("/v1/users/me/delivery-addresses").then().statusCode(400).contentType("application/problem+json")
+                .body("errors.field", contains("street"));
+    }
+
+    @Test
+    @DisplayName("Register - a postal code the address register doesn't know is a 400 naming the postal code")
+    void unknownPostalCodeNamesPostalCode()
+    {
+        register.answer(FakeAddressRegister.Answer.UNKNOWN);
+
+        given().port(port).contentType(ContentType.JSON).body(registration()).post("/v1/users").then().statusCode(400)
+                .contentType("application/problem+json")
+                .body("detail", equalTo("The address register does not know the postal code"))
+                .body("errors.field", contains("postalCode"));
+        assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM users", Long.class));
     }
 
     @Test
@@ -370,13 +400,23 @@ class UserControllerTest
                 .body("components.schemas.AuthenticatedUserDTO.properties.password", nullValue());
     }
 
+    // Keeps each value valid apart from its length, so only the length boundary is
+    // tested.
     private static String valueWithLength(String field, int length)
     {
-        if (!field.equals("email"))
+        return switch (field)
         {
-            return "a".repeat(length);
-        }
-        // Keep each email label valid so only the total-length boundary is tested.
+            case "street" -> "a".repeat(length - 2) + " 1";
+            case "postalCode" -> " ".repeat(length - 4) + "1000";
+            case "country" -> " ".repeat(length - "Denmark".length()) + "Denmark";
+            case "email" -> emailWithLength(length);
+            default -> "a".repeat(length);
+        };
+    }
+
+    // Each email label stays valid.
+    private static String emailWithLength(int length)
+    {
         String prefix = "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + ".";
         String suffix = ".test";
         return prefix + "d".repeat(length - prefix.length() - suffix.length()) + suffix;

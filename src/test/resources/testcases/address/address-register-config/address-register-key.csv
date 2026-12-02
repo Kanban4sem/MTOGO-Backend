@@ -1,0 +1,5 @@
+apiKey,expected,reason
+live-key-123,DanskAdresseApiRegister,"EP: a key turns the register check on"
+"   ",SwitchedOffAddressRegister,"EP: a blank key counts as no key"
+"",SwitchedOffAddressRegister,"EP: an empty key counts as no key"
+NULL,SwitchedOffAddressRegister,"EP: no key turns the register check off"

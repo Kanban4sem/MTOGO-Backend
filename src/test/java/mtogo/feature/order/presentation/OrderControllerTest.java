@@ -11,6 +11,7 @@ import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import mtogo.config.AppProperties;
+import mtogo.testsupport.FakeAddressRegister;
 import mtogo.feature.order.OrderTestData;
 import mtogo.feature.user.domain.UserSeedService;
 import mtogo.security.JwtService;
@@ -31,6 +32,8 @@ class OrderControllerTest extends OrderTestData
     JwtService tokens;
     @Autowired
     UserSeedService seedUsers;
+    @Autowired
+    FakeAddressRegister register;
 
     @Test
     @DisplayName("Place - a customer receives the order details and can read the placed order at its Location")
@@ -201,8 +204,9 @@ class OrderControllerTest extends OrderTestData
             case "line" -> request.put("lines", new ArrayList<>(java.util.Collections.singletonList(null)));
             case "menuItemId" -> firstLine.put(field, value);
             case "quantity" -> firstLine.put(field, value == null ? null : Integer.parseInt(value));
-            case "streetLength", "cityLength" ->
-                address.put(field.replace("Length", ""), "a".repeat(Integer.parseInt(value)));
+            // A street keeps its house number, so only the length boundary is tested.
+            case "streetLength" -> address.put("street", "a".repeat(Integer.parseInt(value) - 2) + " 1");
+            case "cityLength" -> address.put("city", "a".repeat(Integer.parseInt(value)));
             default -> address.put(field, value);
         }
 
@@ -238,6 +242,20 @@ class OrderControllerTest extends OrderTestData
                 .body(placeOrder(List.of(line(itemId + 1000, 1)))).post("/v1/orders").then().statusCode(400)
                 .contentType("application/problem+json").body("status", is(400))
                 .body("detail", equalTo("Menu item not found with id: " + (itemId + 1000)));
+    }
+
+    @Test
+    @DisplayName("Place - a delivery address the address register doesn't know is a 400 naming the street")
+    void unknownDeliveryAddressNamesStreet()
+    {
+        long itemId = item(menu(restaurant("Requested", true), "Lunch", true), "Meal", true);
+        register.answer(FakeAddressRegister.Answer.UNKNOWN);
+
+        given().port(port).auth().oauth2(token(customer())).contentType(ContentType.JSON)
+                .body(placeOrder(List.of(line(itemId, 1)))).post("/v1/orders").then().statusCode(400)
+                .contentType("application/problem+json")
+                .body("detail", equalTo("The address register does not know the delivery address"))
+                .body("errors.field", contains("deliveryAddress.street"));
     }
 
     @Test
