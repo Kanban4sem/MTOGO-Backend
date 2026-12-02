@@ -66,7 +66,7 @@ public class DashboardService
 
     private static RestaurantFiguresDTO toRow(Restaurant restaurant, Figures figures, int days)
     {
-        return new RestaurantFiguresDTO(restaurant.getId(), restaurant.getName(), restaurant.isAcceptingOrders(),
+        return new RestaurantFiguresDTO(restaurant.getId(), restaurant.getName(), restaurant.canAcceptOrders(),
                 figures.toDTO(days));
     }
 

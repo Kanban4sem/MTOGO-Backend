@@ -92,6 +92,10 @@ class OrderServiceTest extends CommissionTestData
     {
         long customerId = customer();
         long restaurantId = restaurant("Requested", !menuItems.equals("notAcceptingOrders"));
+        if (menuItems.equals("deactivatedRestaurant"))
+        {
+            jdbc.update("UPDATE restaurants SET activation = 'DEACTIVATED_BY_RESTAURANT' WHERE id = ?", restaurantId);
+        }
         long menuId = menu(restaurantId, "Lunch", !menuItems.equals("inactiveMenu"));
         long itemId = item(menuId, "Meal", !menuItems.equals("unavailable"));
         List<PlaceOrderDTO.OrderLine> lines = switch (menuItems)

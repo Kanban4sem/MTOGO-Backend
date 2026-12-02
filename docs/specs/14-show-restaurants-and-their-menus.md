@@ -1,6 +1,6 @@
 # Show restaurants and their menus
 
-**Version:** 1.1 · **Date:** 2026-11-18 · **Issue:** #14 · **Feature flag:** None, confirmed by the developer
+**Version:** 2.0 · **Date:** 2026-12-02 · **Issue:** #14 · **Feature flag:** None, confirmed by the developer
 
 ## Acceptance criteria
 
@@ -11,7 +11,7 @@
 
 1. Anyone can list restaurants that accept orders without logging in.
 2. Anyone can read the active menus of a restaurant accepting orders, including available items, descriptions, prices and image URLs.
-3. Restaurants not accepting orders are omitted from the list and return 404 for menu requests, as do unknown restaurants.
+3. The list omits restaurants that are deactivated or have turned off order acceptance. Menu requests for these restaurants and unknown restaurants return 404.
 4. Restaurants without active menus return an empty list. Active menus without available items return an empty items list.
 5. A new database contains two restaurants accepting orders, each with one active menu and one available item.
 
@@ -57,9 +57,17 @@ The domain-model draft provides the relationship structure. Only fields needed f
 - **Tests:** the test classes above moved to `@SharedDatabase`. Earlier notes that mention a container per test class or isolated Testcontainers describe the setup at that time and are historical.
 - **Follow-up:** None.
 
+### Spec 2.0 - 2026-12-02 - #96
+
+- **Built** — The catalogue and public menus also check restaurant activation. See the [restaurant management spec](96-let-restaurant-managers-manage-their-restaurant.md).
+- **Deviations** — None.
+- **Tests** — `RestaurantManagementControllerTest` covers the public list and direct menu requests across changes to order acceptance and activation.
+- **Follow-up** — None.
+
 ## Changelog
 
 | Version | Date       | Change                                                          | Issue |
 | ------- | ---------- | --------------------------------------------------------------- | ----- |
 | 1.0     | 2026-11-15 | First version                                                   | #14   |
 | 1.1     | 2026-11-18 | Tests use the shared test container, older notes are historical | #48   |
+| 2.0     | 2026-12-02 | Hide deactivated restaurants from the catalogue                 | #96   |

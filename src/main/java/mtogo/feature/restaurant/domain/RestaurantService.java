@@ -27,14 +27,17 @@ public class RestaurantService
     @Transactional(readOnly = true)
     public List<RestaurantDTO> getAll()
     {
-        return restaurants.findByIsAcceptingOrdersTrueOrderByIdAsc().stream().map(mapper::toDTO).toList();
+        return restaurants.findByActivationAndIsAcceptingOrdersTrueOrderByIdAsc(RestaurantActivation.ACTIVE).stream()
+                .map(mapper::toDTO).toList();
     }
 
     @Transactional(readOnly = true)
     public List<MenuDTO> getMenus(Long restaurantId)
     {
-        restaurants.findByIdAndIsAcceptingOrdersTrue(restaurantId)
-                .orElseThrow(() -> new NotFoundException("Restaurant not found with id: " + restaurantId));
+        if (!restaurants.existsByIdAndActivationAndIsAcceptingOrdersTrue(restaurantId, RestaurantActivation.ACTIVE))
+        {
+            throw new NotFoundException("Restaurant not found with id: " + restaurantId);
+        }
         return menus.findByRestaurantIdAndIsActiveTrueOrderByIdAsc(restaurantId).stream()
                 .map(menu -> mapper.toDTO(menu, items.findByMenuIdAndIsAvailableTrueOrderByIdAsc(menu.getId())))
                 .toList();

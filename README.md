@@ -8,6 +8,7 @@ This repository holds the backend: the REST API behind the MTOGO website. The [M
 
 - **Accounts:** customers register, log in and manage their details and delivery addresses. Restaurant managers and delivery agents sign in with a role.
 - **Restaurants and menus:** the restaurants that accept orders and their menu items and prices.
+- **Restaurant management:** managers edit their restaurant's name, control order acceptance and deactivate or reactivate their own restaurant.
 - **Orders and payment:** customers place and pay for orders. Payment goes through a mocked payment service.
 - **Order handling:** restaurants accept or reject new orders and mark them as ready. Delivery agents take ready orders, pick them up and deliver them.
 - **Tracking and notifications:** customers see the status of their orders and get a notification each time it changes.
@@ -32,6 +33,8 @@ The order endpoints that a role uses live under that role's path, and each role 
 - **Restaurant:** `GET /v1/restaurant/orders` lists the restaurant's orders. `PATCH /v1/restaurant/orders/{id}` accepts or rejects a placed order, or marks an accepted order as ready.
 - **Delivery agent:** `GET /v1/delivery-agent/orders` lists the ready orders no one has taken, and the agent's own orders. `PATCH /v1/delivery-agent/orders/{id}` takes a ready order, or marks it as picked up or delivered. `GET /v1/delivery-agent/bonuses?month=2026-11` returns the agent's delivery count and bonus in DKK for the selected Copenhagen calendar month. Omit `month` for the current month.
 - **Admin:** `GET /v1/admin/dashboard` shows the management dashboard. `GET /v1/admin/commission-scales` shows the commission scales, `PUT /v1/admin/commission-scales/tiers` replaces the sales tiers, and `PUT` and `DELETE /v1/admin/commission-scales/restaurants/{id}` give, change or remove a restaurant's own scale.
+
+Restaurant managers read their profile and settings with `GET /v1/restaurant/profile` and update them with `PUT /v1/restaurant/profile`, `PUT /v1/restaurant/order-acceptance` and `PUT /v1/restaurant/activation`. The [restaurant management spec](docs/specs/96-let-restaurant-managers-manage-their-restaurant.md) lists the request bodies and activation rules.
 
 Why a role's path is singular is in the [coding standards](docs/coding-standards.md).
 

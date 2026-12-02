@@ -1,0 +1,9 @@
+input,length,expected,reason
+missing,0,400,"EP: missing name"
+blank,1,400,"EP: whitespace is not a name"
+name,0,400,"BVA: below the minimum length"
+name,1,200,"BVA: minimum length"
+name,2,200,"BVA: above the minimum length"
+name,99,200,"BVA: below the maximum length"
+name,100,200,"BVA: maximum length"
+name,101,400,"BVA: above the maximum length"

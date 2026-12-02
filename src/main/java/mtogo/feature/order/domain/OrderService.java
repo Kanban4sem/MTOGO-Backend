@@ -314,7 +314,7 @@ public class OrderService
 
     private static void requireOrderable(MenuItem item)
     {
-        if (!item.getRestaurant().isAcceptingOrders())
+        if (!item.getRestaurant().canAcceptOrders())
         {
             throw new ConflictException("The restaurant does not accept orders");
         }

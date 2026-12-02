@@ -282,13 +282,14 @@ class DashboardServiceTest extends OrderTestData
         long zebraId = restaurant("Zebra Pizza", true);
         long alphaId = restaurant("Alpha Sushi", false);
         long middleId = restaurant("Middle Kebab", true);
+        jdbc.update("UPDATE restaurants SET activation = 'DEACTIVATED_BY_RESTAURANT' WHERE id = ?", middleId);
 
         List<RestaurantFiguresDTO> rows = dashboard.getDashboard(7).restaurants();
 
         assertThat(rows.stream().map(RestaurantFiguresDTO::id).toList(), contains(alphaId, middleId, zebraId));
         assertThat(rows.stream().map(RestaurantFiguresDTO::name).toList(),
                 contains("Alpha Sushi", "Middle Kebab", "Zebra Pizza"));
-        assertThat(rows.stream().map(RestaurantFiguresDTO::isAcceptingOrders).toList(), contains(false, true, true));
+        assertThat(rows.stream().map(RestaurantFiguresDTO::isAcceptingOrders).toList(), contains(false, false, true));
     }
 
     @Test

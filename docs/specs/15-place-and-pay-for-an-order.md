@@ -1,6 +1,6 @@
 # Place and pay for an order
 
-**Version:** 6.0 · **Date:** 2026-11-27 · **Issue:** #15 · **Feature flag:** None
+**Version:** 7.0 · **Date:** 2026-12-02 · **Issue:** #15 · **Feature flag:** None
 
 ## Acceptance criteria
 
@@ -38,7 +38,7 @@ From #44:
 1. A logged-in customer can place an order with order lines, a payment token and either a newly entered delivery address or their complete default delivery address.
 2. An order has menu items from exactly one restaurant. An order with menu items from more than one restaurant is refused.
 3. An order has 1–20 order lines. Each order line has one menu item and a quantity of 1–20. A menu item appears on at most one order line in the same order.
-4. A customer can only order available menu items on an active menu of a restaurant that accepts orders. An unknown menu item is refused, and so is an unavailable item, an item on an inactive menu or an item from a restaurant that does not accept orders.
+4. A customer can order available menu items on an active menu from a restaurant that is active and accepts orders. An unknown or unavailable item, an item on an inactive menu and an item from a restaurant that is deactivated or has turned off order acceptance are refused.
 5. Each order line copies the menu item's name and unit price when the order is placed. A later change to the menu item does not change the order.
 6. The order total is the sum of unit price times quantity over the order lines, in DKK. The customer never sends prices.
 7. A delivery address has a street, a four-digit postal code, a city and the country Denmark. A delivery address without a street, postal code or city is refused, and so is a postal code that is not exactly four digits.
@@ -71,7 +71,7 @@ From #44:
 - **Channel:** OrderChannel is an enum with WEBSITE, APP and TELEPHONE. The backend sets WEBSITE; the client does not send it.
 - **API:** `POST /v1/orders` with PlaceOrderDTO: `lines` (array of `menuItemId`, `quantity`), `deliveryAddress` (`street`, `postalCode`, `city`) and `paymentToken`. Bean Validation: 1–20 lines, a positive menu item ID, quantity 1–20, street and city not blank and at most 100 characters, postal code matching exactly four digits, payment token not blank. It returns `201` with OrderDTO: `id`, `restaurantId`, `status`, `channel`, `placedAt`, `total`, `deliveryAddress` (`street`, `postalCode`, `city`, `country`) and `lines` (`menuItemId`, `name`, `unitPrice`, `quantity`, `subtotal`). The `Location` header contains the relative URL `/v1/customer/orders/{id}` for the order.
 - **Address selection:** `deliveryAddress` is required for manual entry. Send `useDefaultAddress: true` and omit `deliveryAddress` to reuse the saved address. Send `saveAsDefault: true` with a newly entered address to save it. Both flags default to false. Invalid combinations and a missing complete default return `400`.
-- **Errors:** ProblemDetail through the existing GlobalExceptionHandler. `400` for invalid input, unknown or repeated menu items and menu items from more than one restaurant. `401` without a valid token. `402` for a declined payment, from a new PaymentRequiredException with the detail "The payment was declined". `403` for users who are not customers. `409` for an unavailable item, an inactive menu or a restaurant that does not accept orders.
+- **Errors:** ProblemDetail through the existing GlobalExceptionHandler. `400` for invalid input, unknown or repeated menu items and menu items from more than one restaurant. `401` without a valid token. `402` for a declined payment, from a new PaymentRequiredException with the detail "The payment was declined". `403` for users who are not customers. `409` for an unavailable item, an inactive menu or a restaurant that is deactivated or has turned off order acceptance.
 - The controller restricts `POST /v1/orders` to customers with `@PreAuthorize`. The order belongs to the authenticated customer.
 - **Schema:** one Flyway migration adds a nullable `street` column to addresses (existing profile addresses have none) and creates orders, order lines and order status changes. Orders reference the customer, the restaurant and their own delivery address row, and store the order total as NUMERIC(10, 2), the channel and the current status. Order lines reference the order and the menu item with a restricting foreign key, and copy the name and the unit price as NUMERIC(10, 2), with a check that quantity is 1–20 and the unit price is not negative. Order status changes reference the order and store the status and when it was set. The delivery address stores the country as `Denmark`.
 - **Flag:** none. #15 released ordering behind a temporary `orderingEnabled` flag, and #44 removed it as described in the [coding standards](../coding-standards.md#feature-flags). `GET /v1/features` no longer reports it, and the order endpoints have no FeatureGate. Placing an order requires a customer token, and authentication has no flag since #31.
@@ -184,6 +184,13 @@ Issue #18 exposed a Danish `statusName` alongside the status code on customer or
 - **Tests** — `MaintenanceControllerTest` covers the pause, resumption and completion of an existing order. The tests are unrun.
 - **Follow-up** — [MTOGO-Frontend#69](https://github.com/Kanban4sem/MTOGO-Frontend/issues/69).
 
+### Spec 7.0 - 2026-12-02 - #96
+
+- **Built** — Order placement checks restaurant activation before payment. Already placed orders keep their existing lifecycle.
+- **Deviations** — None.
+- **Tests** — `OrderServiceTest` adds a deactivated restaurant to `place-items`.
+- **Follow-up** — None.
+
 ## Changelog
 
 | Version | Date       | Change                                                          | Issue |
@@ -197,3 +204,4 @@ Issue #18 exposed a Danish `statusName` alongside the status code on customer or
 | 5.0     | 2026-11-25 | Remove the ordering feature flag                                | #44   |
 | 5.1     | 2026-11-25 | Authentication has no flag                                      | #31   |
 | 6.0     | 2026-11-27 | Pause new orders at runtime                                     | #99   |
+| 7.0     | 2026-12-02 | Refuse orders from deactivated restaurants                      | #96   |

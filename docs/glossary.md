@@ -1,6 +1,6 @@
 # Glossary
 
-**Version:** 1.2 · **Date:** 2026-12-02
+**Version:** 1.3 · **Date:** 2026-12-02
 
 The domain language of MTOGO. Code, issues, specs and documentation call each concept by the name recorded here, as described in [CONTRIBUTING](../CONTRIBUTING.md#language). Terms are added while an issue is grilled.
 
@@ -26,6 +26,14 @@ A person's request to become a delivery agent. An admin approves or rejects the 
 **Admin**:
 A user with the admin role, who looks after MTOGO as a whole, such as following operations on the dashboard.
 _Avoid_: Sys admin, superuser, management
+
+### Restaurants
+
+**Accepting orders**:
+The restaurant's setting for whether it takes new orders while active on MTOGO.
+
+**Deactivated restaurant**:
+A restaurant that has been removed from the customer catalogue by its restaurant manager or an admin. A restaurant manager can reverse their own restaurant's self-deactivation.
 
 ### Ordering
 
@@ -184,8 +192,9 @@ _Avoid_: Bonus budget
 
 ## Changelog
 
-| Version | Date       | Change                          | Issue |
-| ------- | ---------- | ------------------------------- | ----- |
-| 1.0     | 2026-11-27 | Add maintenance mode            | #99   |
-| 1.1     | 2026-11-27 | Add delivery bonuses            | #25   |
-| 1.2     | 2026-12-02 | Add delivery agent applications | #110  |
+| Version | Date       | Change                                            | Issue |
+| ------- | ---------- | ------------------------------------------------- | ----- |
+| 1.0     | 2026-11-27 | Add maintenance mode                              | #99   |
+| 1.1     | 2026-11-27 | Add delivery bonuses                              | #25   |
+| 1.2     | 2026-12-02 | Add delivery agent applications                   | #110  |
+| 1.3     | 2026-12-02 | Define restaurant activation and order acceptance | #96   |

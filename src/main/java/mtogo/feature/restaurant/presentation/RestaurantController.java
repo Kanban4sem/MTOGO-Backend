@@ -33,7 +33,7 @@ public class RestaurantController
     @PreAuthorize("permitAll()")
     @Operation(summary = "Get active menus and available items with prices in DKK")
     @ApiResponse(responseCode = "200", description = "Active menus with available items")
-    @ApiResponse(responseCode = "404", description = "Restaurant does not exist or does not accept orders")
+    @ApiResponse(responseCode = "404", description = "Restaurant does not exist, is deactivated or does not accept orders")
     public List<MenuDTO> getMenus(@PathVariable Long restaurantId)
     {
         return restaurants.getMenus(restaurantId);

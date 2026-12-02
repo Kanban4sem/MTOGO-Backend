@@ -1,0 +1,6 @@
+role,expected,reason
+ANONYMOUS,401,"DT: unauthenticated visitors cannot manage a restaurant"
+CUSTOMER,403,"DT: customers cannot manage a restaurant"
+DELIVERY_AGENT,403,"DT: delivery agents cannot manage a restaurant"
+ADMIN,403,"DT: admins cannot manage a restaurant via the manager API"
+RESTAURANT,200,"DT: a restaurant manager can manage their own restaurant"

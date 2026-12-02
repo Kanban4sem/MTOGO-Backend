@@ -1,0 +1,7 @@
+before,isActive,after,expected,reason
+ACTIVE,true,ACTIVE,ACCEPT,"DT: activation can be repeated"
+ACTIVE,false,DEACTIVATED_BY_RESTAURANT,ACCEPT,"DT: a manager can deactivate an active restaurant"
+DEACTIVATED_BY_RESTAURANT,true,ACTIVE,ACCEPT,"DT: a manager can reactivate a self-deactivated restaurant"
+DEACTIVATED_BY_RESTAURANT,false,DEACTIVATED_BY_RESTAURANT,ACCEPT,"DT: self-deactivation can be repeated"
+DEACTIVATED_BY_ADMIN,true,DEACTIVATED_BY_ADMIN,ConflictException,"DT: a manager cannot reverse admin deactivation"
+DEACTIVATED_BY_ADMIN,false,DEACTIVATED_BY_ADMIN,ACCEPT,"DT: a manager cannot replace admin deactivation with self-deactivation"

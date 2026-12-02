@@ -1,0 +1,5 @@
+resource,field,expected,reason
+order-acceptance,missing,400,"EP: missing acceptsOrders"
+order-acceptance,acceptsOrders,400,"EP: null acceptsOrders"
+activation,missing,400,"EP: missing active"
+activation,active,400,"EP: null active"

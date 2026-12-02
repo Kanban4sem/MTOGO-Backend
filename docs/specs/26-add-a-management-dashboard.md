@@ -1,6 +1,6 @@
 # Add a management dashboard
 
-**Version:** 2.0 · **Date:** 2026-11-25 · **Issue:** #26 · **Feature flag:** None
+**Version:** 3.0 · **Date:** 2026-12-02 · **Issue:** #26 · **Feature flag:** None
 
 ## Acceptance criteria
 
@@ -44,7 +44,7 @@ Copied from #26. The issue is the source: change the issue first, then this copy
 16. The period is the time from now back exactly that many times 24 hours. An event exactly on that edge is in the period.
 
 17. The dashboard shows the figures once for all of MTOGO and once for every restaurant.
-18. Every restaurant is listed, also one that doesn't accept orders and one with no orders, sorted by name. Each row shows whether the restaurant accepts orders.
+18. Every restaurant is listed by name, including deactivated restaurants and restaurants with no orders. Each row shows whether the restaurant is active and accepts orders.
 19. **Open orders** is the number of open orders right now (Placed, Accepted, Ready or PickedUp), whatever the period.
 20. **Open orders per status** is the number of open orders right now in each of Placed, Accepted, Ready and PickedUp. All four statuses are always shown, also with 0.
 21. **Orders per 24 hours** is the number of orders placed in the period divided by its days, rounded half up to 1 decimal. Rejected orders count.
@@ -177,9 +177,17 @@ Admins keep MTOGO in order but don't run restaurants. Restaurants own their deta
 - **Tests:** `get-access.csv` keeps the five enabled rows without the `ordering` column, and `AdminDashboardControllerTest` no longer starts extra backends for ordering disabled and unset. It and `DashboardServiceTest` no longer set `FEATURE_ORDERING_ENABLED`, and `AdminDashboardControllerTest` uses `@AuthenticatedEndpointTest`.
 - **Follow-up:** None
 
+### Spec 3.0 - 2026-12-02 - #96
+
+- **Built** — Deactivated restaurants stay in the dashboard and report `acceptsOrders: false`, even when their saved order acceptance setting is on.
+- **Deviations** — None.
+- **Tests** — `DashboardServiceTest` checks the value in the sorted restaurant rows.
+- **Follow-up** — None.
+
 ## Changelog
 
 | Version | Date       | Change                                            | Issue |
 | ------- | ---------- | ------------------------------------------------- | ----- |
 | 1.0     | 2026-11-25 | First version                                     | #26   |
 | 2.0     | 2026-11-25 | The dashboard no longer follows the ordering flag | #44   |
+| 3.0     | 2026-12-02 | Reflect deactivation in order acceptance          | #96   |
