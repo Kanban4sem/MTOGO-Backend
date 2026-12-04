@@ -3,6 +3,7 @@ package mtogo.feature.order.domain;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static mtogo.testsupport.StatementCountUtil.countStatements;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -13,9 +14,11 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import jakarta.persistence.EntityManagerFactory;
 import mtogo.exceptions.ApiException;
 import mtogo.exceptions.BadRequestException;
 import mtogo.testsupport.FakeAddressRegister;
@@ -56,6 +59,8 @@ class OrderServiceTest extends CommissionTestData
     CommissionService commissions;
     @Autowired
     FakeAddressRegister register;
+    @Autowired
+    EntityManagerFactory entityManagerFactory;
 
     // The scales a delivery can get, or none. With an order total of 125.00 DKK,
     // each gives different amounts.
@@ -463,6 +468,40 @@ class OrderServiceTest extends CommissionTestData
     }
 
     @ParameterizedTest(name = "[{index}] {3}")
+    @CsvFileSource(resources = "/testcases/order/order-service/get-orders-statement-count.csv", numLinesToSkip = 1)
+    @DisplayName("Get orders - runs the same number of SQL statements however many orders the list holds")
+    void getOrdersRunsTheSameStatementsHoweverManyOrders(OrderList list, int fewOrders, int manyOrders, String reason)
+    {
+        long restaurantId = restaurant("Listed", true);
+        long customerId = customer();
+        long agentId = deliveryAgent("me");
+        long userId = switch (list)
+        {
+            case RESTAURANT -> restaurantManager("manager@example.test", restaurantId);
+            case CUSTOMER -> customerId;
+            case DELIVERY_AGENT -> agentId;
+        };
+        // A restaurant's list holds only its own orders. The other lists spread
+        // theirs over two restaurants, so a restaurant loaded per order would add
+        // a statement to the longer list.
+        Map<Long, String> restaurants = new LinkedHashMap<>();
+        restaurants.put(restaurantId, "Listed");
+        if (list != OrderList.RESTAURANT)
+        {
+            restaurants.put(restaurant("Other", true), "Other");
+        }
+        ListedOrders listedOrders = new ListedOrders(restaurants, customerId, agentId);
+
+        listedOrders.add(fewOrders);
+        long fewStatements = countStatements(entityManagerFactory, () -> listed(list, userId));
+        listedOrders.add(manyOrders - fewOrders);
+        long manyStatements = countStatements(entityManagerFactory, () -> listed(list, userId));
+
+        assertThat(manyStatements, is(fewStatements));
+        assertThat(listed(list, userId), is(listedOrders.expected(list)));
+    }
+
+    @ParameterizedTest(name = "[{index}] {3}")
     @CsvFileSource(resources = "/testcases/order/order-service/deliver-scale-choice.csv", numLinesToSkip = 1)
     @DisplayName("Deliver - stores the amounts from the restaurant's own scale, or else the highest sales tier its sales reach")
     void deliverChoosesTheScale(boolean hasOwnScale, String sales, Scale expected, String reason)
@@ -642,6 +681,109 @@ class OrderServiceTest extends CommissionTestData
             case "OTHER" -> otherAgentId;
             default -> null;
         };
+    }
+
+    // The fields each list reads from the order's associations, with null for the
+    // fields a list doesn't show.
+    private List<ListedOrder> listed(OrderList list, long userId)
+    {
+        return switch (list)
+        {
+            case RESTAURANT -> orders.getRestaurantOrders(userId).stream()
+                    .map(order -> new ListedOrder(order.id(), order.placedAt(), null, null, lineNames(order.lines())))
+                    .toList();
+            case CUSTOMER -> orders.getCustomerOrders(userId).stream()
+                    .map(order -> new ListedOrder(order.id(), null, null, order.deliveryAddress(), null)).toList();
+            case DELIVERY_AGENT ->
+                orders.getDeliveryAgentOrders(userId).stream().map(order -> new ListedOrder(order.id(), null,
+                        order.restaurantName(), order.deliveryAddress(), lineNames(order.lines()))).toList();
+        };
+    }
+
+    private static List<String> lineNames(List<OrderLineDTO> lines)
+    {
+        return lines.stream().map(OrderLineDTO::name).toList();
+    }
+
+    enum OrderList
+    {
+        RESTAURANT, CUSTOMER, DELIVERY_AGENT
+    }
+
+    private record ListedOrder(Long id, Instant placedAt, String restaurantName, DeliveryAddressDTO deliveryAddress,
+            List<String> lineNames)
+    {
+    }
+
+    // Orders that all three lists show: placed by the customer at the given
+    // restaurants in turn, and every second one assigned to the delivery agent,
+    // the others Ready without a delivery agent. Each has 2 order lines, added in
+    // an order that differs from their names' alphabetical order.
+    private class ListedOrders
+    {
+        private static final DeliveryAddressDTO ADDRESS = new DeliveryAddressDTO("Test Street 10", "1165", "Copenhagen",
+                "Denmark");
+        private static final List<String> LINE_NAMES = List.of("Fries", "Burger");
+
+        private final List<Long> restaurantIds;
+        private final Map<Long, String> restaurantNames;
+        private final long customerId;
+        private final long agentId;
+        private final Map<Long, List<Long>> itemIds = new HashMap<>();
+        private final Map<Long, PlacedOrder> placed = new LinkedHashMap<>();
+
+        ListedOrders(Map<Long, String> restaurantNames, long customerId, long agentId)
+        {
+            this.restaurantIds = List.copyOf(restaurantNames.keySet());
+            this.restaurantNames = restaurantNames;
+            this.customerId = customerId;
+            this.agentId = agentId;
+            for (long restaurantId : restaurantIds)
+            {
+                long menuId = menu(restaurantId, "Lunch", true);
+                itemIds.put(restaurantId, LINE_NAMES.stream().map(name -> item(menuId, name, "25.00")).toList());
+            }
+        }
+
+        void add(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                long restaurantId = restaurantIds.get(placed.size() % restaurantIds.size());
+                Instant placedAt = NOW.minus(Duration.ofHours(1)).plusSeconds(placed.size());
+                long orderId = orderAt(restaurantId, customerId, "50.00", new EnumMap<>(Map.of(OrderStatus.PLACED,
+                        placedAt, OrderStatus.READY, placedAt.plus(Duration.ofMinutes(10)))));
+                for (int line = 0; line < LINE_NAMES.size(); line++)
+                {
+                    jdbc.update("""
+                            INSERT INTO order_lines (order_id, menu_item_id, name, unit_price, quantity)
+                            VALUES (?, ?, ?, 25.00, 1)
+                            """, orderId, itemIds.get(restaurantId).get(line), LINE_NAMES.get(line));
+                }
+                if (placed.size() % 2 == 1)
+                {
+                    setOrder(orderId, OrderStatus.PICKED_UP.name(), agentId);
+                }
+                placed.put(orderId, new PlacedOrder(placedAt, restaurantNames.get(restaurantId)));
+            }
+        }
+
+        List<ListedOrder> expected(OrderList list)
+        {
+            return placed.entrySet().stream().sorted(Map.Entry.<Long, PlacedOrder>comparingByKey().reversed())
+                    .map(order -> switch (list)
+                    {
+                        case RESTAURANT ->
+                            new ListedOrder(order.getKey(), order.getValue().placedAt(), null, null, LINE_NAMES);
+                        case CUSTOMER -> new ListedOrder(order.getKey(), null, null, ADDRESS, null);
+                        case DELIVERY_AGENT -> new ListedOrder(order.getKey(), null, order.getValue().restaurantName(),
+                                ADDRESS, LINE_NAMES);
+                    }).toList();
+        }
+    }
+
+    private record PlacedOrder(Instant placedAt, String restaurantName)
+    {
     }
 
     private static List<String> append(List<String> history, String status)

@@ -16,7 +16,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface OrderRepository extends JpaRepository<Order, Long>
 {
-    @EntityGraph(attributePaths = "restaurant")
+    @EntityGraph(attributePaths = {"deliveryAddress", "deliveryAddress.postalCode"})
     List<Order> findAllByCustomerIdOrderByIdDesc(Long customerId);
 
     Optional<Order> findByIdAndCustomerId(Long id, Long customerId);
@@ -25,12 +25,22 @@ public interface OrderRepository extends JpaRepository<Order, Long>
     @Query("select o from Order o where o.id = :id and o.customer.id = :customerId")
     Optional<Order> findCustomerOrderForUpdate(@Param("id") Long id, @Param("customerId") Long customerId);
 
+    @EntityGraph(attributePaths = "lines")
     List<Order> findAllByRestaurantIdOrderByIdDesc(Long restaurantId);
+
+    /**
+     * Fetches the status changes of orders already loaded in this transaction.
+     * Hibernate fills them into the same entities, because it can't fetch the
+     * status changes in the query that fetches the order lines.
+     */
+    @EntityGraph(attributePaths = "statusChanges")
+    @Query("select o from Order o where o in :orders")
+    List<Order> findAllWithStatusChanges(@Param("orders") Collection<Order> orders);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Order> findByIdAndRestaurantId(Long id, Long restaurantId);
 
-    @EntityGraph(attributePaths = {"restaurant", "deliveryAddress", "deliveryAddress.postalCode"})
+    @EntityGraph(attributePaths = {"restaurant", "deliveryAddress", "deliveryAddress.postalCode", "lines"})
     List<Order> findAllByDeliveryAgentIdOrStatusAndDeliveryAgentIsNullOrderByIdDesc(Long deliveryAgentId,
             OrderStatus status);
 

@@ -136,8 +136,15 @@ public class OrderService
     @Transactional(readOnly = true)
     public List<RestaurantOrderDTO> getRestaurantOrders(Long userId)
     {
-        return orders.findAllByRestaurantIdOrderByIdDesc(getRestaurantId(userId)).stream()
-                .map(mapper::toRestaurantOrderDTO).toList();
+        List<Order> restaurantOrders = orders.findAllByRestaurantIdOrderByIdDesc(getRestaurantId(userId));
+        // The time placed comes from the status changes. They need a query of their
+        // own, because Hibernate can't fetch them together with the order lines,
+        // and fetching them lazily would cost a query per order.
+        if (!restaurantOrders.isEmpty())
+        {
+            orders.findAllWithStatusChanges(restaurantOrders);
+        }
+        return restaurantOrders.stream().map(mapper::toRestaurantOrderDTO).toList();
     }
 
     @Transactional
