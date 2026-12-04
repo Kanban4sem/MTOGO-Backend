@@ -72,6 +72,23 @@ class GlobalExceptionHandlerTest
         }
     }
 
+    // The JVM's locale is not a parameter here: it is set when the JVM starts, so
+    // issue #114 shows it by running this class with a Danish and an English JVM.
+    @ParameterizedTest(name = "[{index}] {3}")
+    @CsvFileSource(resources = "/testcases/exceptions/global-exception-handler/validation-message-language.csv", numLinesToSkip = 1, nullValues = "NULL")
+    @DisplayName("Validation error - answers the message in English whatever language the client asks for")
+    void validationMessageIgnoresClientLanguage(String acceptLanguage, int expected, String message, String reason)
+    {
+        RequestSpecification spec = given().port(port).contentType(ContentType.JSON)
+                .body("{\"owner\":\"Ann\",\"lines\":[{\"quantity\":1,\"unit_price\":\"1.00\"}]}");
+        if (acceptLanguage != null)
+        {
+            spec.header("Accept-Language", acceptLanguage);
+        }
+        spec.put(ValidationTestEndpoints.PATH + "/basket").then().statusCode(expected).body("errors.message",
+                is(List.of(message)));
+    }
+
     @Test
     @DisplayName("API contract - the 400 of an endpoint that validates its body or parameters describes errors")
     void validationProblemContract()

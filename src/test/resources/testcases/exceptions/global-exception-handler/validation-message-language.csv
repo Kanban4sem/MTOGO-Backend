@@ -1,0 +1,6 @@
+acceptLanguage,expected,message,reason
+NULL,400,must not be null,"EP: no Accept-Language header"
+da-DK,400,must not be null,"EP: a language Bean Validation has its own messages for"
+en-US,400,must not be null,"EP: English, the language every request runs in"
+xx,400,must not be null,"EP: a language Bean Validation has no messages for"
+"not a language tag",400,must not be null,"EP: a header that is not a language tag"
