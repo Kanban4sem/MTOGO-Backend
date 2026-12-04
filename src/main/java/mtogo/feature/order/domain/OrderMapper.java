@@ -3,6 +3,7 @@ package mtogo.feature.order.domain;
 import java.util.List;
 import mtogo.feature.address.domain.Address;
 import mtogo.feature.address.domain.PostalCode;
+import mtogo.feature.order.presentation.dto.response.AdminOrderSummaryDTO;
 import mtogo.feature.order.presentation.dto.response.CustomerOrderDTO;
 import mtogo.feature.order.presentation.dto.response.CustomerOrderSummaryDTO;
 import mtogo.feature.order.presentation.dto.response.DeliveryAddressDTO;
@@ -17,6 +18,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class OrderMapper
 {
+    public AdminOrderSummaryDTO toAdminOrderSummaryDTO(Order order)
+    {
+        OrderStatus status = order.getStatus();
+        return new AdminOrderSummaryDTO(order.getId(), order.getRestaurant().getId(), order.getRestaurant().getName(),
+                status, toStatusNameDTO(status), order.getPlacedAt(), order.getTotal());
+    }
+
     public OrderDTO toDTO(Order order)
     {
         OrderStatus status = order.getStatus();

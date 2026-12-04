@@ -1,0 +1,8 @@
+restaurant,status,page,size,totalItems,expectedOrders,reason
+NULL,NULL,1,2,3,newest middle,First page includes both restaurants and customers
+NULL,NULL,2,2,3,oldest,Second page contains the oldest order
+NULL,NULL,3,2,3,NULL,Page beyond the last retains total metadata
+alpha,NULL,1,10,2,newest oldest,Restaurant filter includes all statuses
+NULL,READY,1,10,2,newest middle,Status filter includes all restaurants
+alpha,READY,1,1,1,newest,Combined filters return their intersection and count
+missing,NULL,1,10,0,NULL,Unknown restaurant has no matches

@@ -1,0 +1,6 @@
+role,expected,reason
+NULL,401,Anonymous users must sign in
+CUSTOMER,403,Customers cannot browse all orders
+RESTAURANT,403,Restaurant managers cannot browse all orders
+DELIVERY_AGENT,403,Delivery agents cannot browse all orders
+ADMIN,200,Admins can browse all orders

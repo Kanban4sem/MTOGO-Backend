@@ -24,6 +24,7 @@ import mtogo.feature.order.data.OrderRepository;
 import mtogo.feature.order.presentation.dto.request.PlaceOrderDTO;
 import mtogo.feature.order.presentation.dto.request.UpdateDeliveryAgentOrderDTO;
 import mtogo.feature.order.presentation.dto.request.UpdateRestaurantOrderStatusDTO;
+import mtogo.feature.order.presentation.dto.response.AdminOrderSummaryDTO;
 import mtogo.feature.order.presentation.dto.response.CustomerOrderDTO;
 import mtogo.feature.order.presentation.dto.response.CustomerOrderSummaryDTO;
 import mtogo.feature.order.presentation.dto.response.DeliveryAgentOrderDTO;
@@ -272,6 +273,17 @@ public class OrderService
         CommissionAmounts amounts = commissions.calculate(restaurantId, sales, order.getTotal());
         order.moveTo(OrderStatus.DELIVERED, deliveredAt);
         order.recordCommission(amounts);
+    }
+
+    @Transactional(readOnly = true)
+    public PageDTO<AdminOrderSummaryDTO> getAdminOrders(Long restaurantId, OrderStatus status, int page, int size)
+    {
+        Page<Order> adminOrders = orders.findAdminOrders(restaurantId, status, pageRequest(page, size));
+        if (adminOrders.hasContent())
+        {
+            orders.findAllWithStatusChanges(adminOrders.getContent());
+        }
+        return PageDTO.of(adminOrders, adminOrders.map(mapper::toAdminOrderSummaryDTO).getContent());
     }
 
     // The API counts pages from 1 and Spring from 0. Each list's query fixes its

@@ -1,0 +1,10 @@
+parameter,value,expected,reason
+page,0,400,Page below the minimum
+page,first,400,Page must be a whole number
+size,0,400,Size below the minimum
+size,50,200,Maximum size is allowed
+size,51,400,Size above the maximum
+size,large,400,Size must be a whole number
+restaurantId,0,400,Restaurant id below the minimum
+restaurantId,bakery,400,Restaurant id must be a whole number
+status,UNKNOWN,400,Status must be a known order status

@@ -48,6 +48,20 @@ public interface OrderRepository extends JpaRepository<Order, Long>
 
     long countByStatusAndDeliveryAgentIsNull(OrderStatus status);
 
+    @EntityGraph(attributePaths = "restaurant")
+    @Query(value = """
+            select o from Order o
+            where (:restaurantId is null or o.restaurant.id = :restaurantId)
+              and (:status is null or o.status = :status)
+            order by o.id desc
+            """, countQuery = """
+            select count(o) from Order o
+            where (:restaurantId is null or o.restaurant.id = :restaurantId)
+              and (:status is null or o.status = :status)
+            """)
+    Page<Order> findAdminOrders(@Param("restaurantId") Long restaurantId, @Param("status") OrderStatus status,
+            Pageable pageable);
+
     @EntityGraph(attributePaths = {"deliveryAddress", "deliveryAddress.postalCode"})
     Page<Order> findAllByCustomerIdOrderByIdDesc(Long customerId, Pageable pageable);
 
