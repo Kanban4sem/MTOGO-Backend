@@ -11,13 +11,17 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import mtogo.feature.order.data.OrderRepository;
 import mtogo.feature.order.presentation.dto.response.DashboardDTO;
 import mtogo.feature.order.presentation.dto.response.DashboardFiguresDTO;
 import mtogo.feature.order.presentation.dto.response.RestaurantFiguresDTO;
+import mtogo.feature.order.presentation.dto.response.RestaurantManagerContactDTO;
 import mtogo.feature.order.presentation.dto.response.StepMinutesDTO;
 import mtogo.feature.restaurant.data.RestaurantRepository;
 import mtogo.feature.restaurant.domain.Restaurant;
+import mtogo.feature.role.domain.RoleName;
+import mtogo.feature.user.data.UserRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,12 +34,14 @@ public class DashboardService
 
     private final OrderRepository orders;
     private final RestaurantRepository restaurants;
+    private final UserRepository users;
     private final Clock clock;
 
-    public DashboardService(OrderRepository orders, RestaurantRepository restaurants, Clock clock)
+    public DashboardService(OrderRepository orders, RestaurantRepository restaurants, UserRepository users, Clock clock)
     {
         this.orders = orders;
         this.restaurants = restaurants;
+        this.users = users;
         this.clock = clock;
     }
 
@@ -58,16 +64,27 @@ public class DashboardService
             total.add(order, period);
             byRestaurant.computeIfAbsent(order.getRestaurant().getId(), id -> new Figures()).add(order, period);
         }
-        List<RestaurantFiguresDTO> rows = restaurants.findAll(Sort.by("name", "id")).stream().map(
-                restaurant -> toRow(restaurant, byRestaurant.getOrDefault(restaurant.getId(), new Figures()), days))
+        Map<Long, List<RestaurantManagerContactDTO>> managersByRestaurant = users
+                .findRestaurantManagersWithProfiles(RoleName.RESTAURANT).stream().collect(
+                        Collectors
+                                .groupingBy(user -> user.getRestaurant().getId(),
+                                        Collectors
+                                                .mapping(
+                                                        user -> new RestaurantManagerContactDTO(user.getId(),
+                                                                user.getEmail(), user.getProfile().getPhoneNumber()),
+                                                        Collectors.toList())));
+        List<RestaurantFiguresDTO> rows = restaurants.findAll(Sort.by("name", "id")).stream()
+                .map(restaurant -> toRow(restaurant, byRestaurant.getOrDefault(restaurant.getId(), new Figures()), days,
+                        managersByRestaurant.getOrDefault(restaurant.getId(), List.of())))
                 .toList();
         return new DashboardDTO(days, total.toDTO(days), rows);
     }
 
-    private static RestaurantFiguresDTO toRow(Restaurant restaurant, Figures figures, int days)
+    private static RestaurantFiguresDTO toRow(Restaurant restaurant, Figures figures, int days,
+            List<RestaurantManagerContactDTO> managers)
     {
         return new RestaurantFiguresDTO(restaurant.getId(), restaurant.getName(), restaurant.canAcceptOrders(),
-                figures.toDTO(days));
+                restaurant.getActivation(), managers, figures.toDTO(days));
     }
 
     // An event exactly on either edge is in the period.

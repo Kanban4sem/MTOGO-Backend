@@ -16,7 +16,7 @@ import mtogo.feature.order.domain.OrderService;
 import mtogo.feature.order.presentation.dto.request.CreateOrderFeedbackDTO;
 import mtogo.feature.order.presentation.dto.response.CustomerOrderDTO;
 import mtogo.feature.order.presentation.dto.response.CustomerOrderSummaryDTO;
-import mtogo.feature.order.presentation.dto.response.PageDTO;
+import mtogo.presentation.dto.response.PageDTO;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;

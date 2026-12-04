@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Positive;
 import mtogo.feature.order.domain.OrderService;
 import mtogo.feature.order.domain.OrderStatus;
 import mtogo.feature.order.presentation.dto.response.AdminOrderSummaryDTO;
-import mtogo.feature.order.presentation.dto.response.PageDTO;
+import mtogo.presentation.dto.response.PageDTO;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

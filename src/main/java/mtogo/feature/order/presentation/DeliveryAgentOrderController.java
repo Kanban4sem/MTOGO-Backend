@@ -15,7 +15,7 @@ import mtogo.feature.order.domain.DeliveryAgentOrderView;
 import mtogo.feature.order.domain.OrderService;
 import mtogo.feature.order.presentation.dto.request.UpdateDeliveryAgentOrderDTO;
 import mtogo.feature.order.presentation.dto.response.DeliveryAgentOrderDTO;
-import mtogo.feature.order.presentation.dto.response.PageDTO;
+import mtogo.presentation.dto.response.PageDTO;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;

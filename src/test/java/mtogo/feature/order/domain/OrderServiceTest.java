@@ -37,7 +37,7 @@ import mtogo.feature.order.presentation.dto.response.DeliveryAgentOrderDTO;
 import mtogo.feature.order.presentation.dto.response.OrderDTO;
 import mtogo.feature.order.presentation.dto.response.OrderLineDTO;
 import mtogo.feature.order.presentation.dto.response.RestaurantOrderDTO;
-import mtogo.feature.order.presentation.dto.response.PageDTO;
+import mtogo.presentation.dto.response.PageDTO;
 import mtogo.testsupport.BrokenRuleUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

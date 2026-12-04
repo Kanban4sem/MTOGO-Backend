@@ -13,6 +13,7 @@ This repository holds the backend: the REST API behind the MTOGO website. The [M
 - **Order handling:** restaurants accept or reject new orders and mark them as ready. Delivery agents take ready orders, pick them up and deliver them.
 - **Tracking and notifications:** customers see the status of their orders and get a notification each time it changes.
 - **Management dashboard:** admins follow open orders, orders per 24 hours, sales and delivery times, for all of MTOGO and per restaurant.
+- **Restaurant deactivation and support:** admins can record why a restaurant is deactivated, find its managers' contact details and exchange private messages with account holders.
 - **Feature flags:** the backend tells the frontend which features are switched on.
 
 What the first release contains, and the order status lifecycle, are described in the [minimum viable product](docs/minimum-viable-product.md). The words we use for the domain are in the [glossary](docs/glossary.md).
@@ -37,6 +38,8 @@ The order endpoints that a role uses live under that role's path, and each role 
 The three order lists page with `page`, from 1, and `size`, from 1 to 50 and 10 by default. The restaurant's list can filter by one `status`, and the delivery agent's list takes a `view`: `UNASSIGNED`, `OPEN` or `DELIVERED`. A request without `page` still answers every order, until #113 removes it. The [order list paging spec](docs/specs/107-limit-the-length-of-the-order-lists.md) describes the pages.
 
 Restaurant managers read their profile and settings with `GET /v1/restaurant/profile` and update them with `PUT /v1/restaurant/profile`, `PUT /v1/restaurant/order-acceptance` and `PUT /v1/restaurant/activation`. The [restaurant management spec](docs/specs/96-let-restaurant-managers-manage-their-restaurant.md) lists the request bodies and activation rules.
+
+Admins deactivate restaurants with `POST /v1/admin/restaurants/{restaurantId}/deactivations`. The dashboard includes manager contacts and restaurant activation. Managers read the deactivation reasons in their restaurant profile. The support inbox, conversation details and messages are under `/v1/support-conversations`. The [deactivation and support spec](docs/specs/97-let-admins-deactivate-restaurants-and-contact-their-managers.md) describes the admin contact and closure endpoints and the complete API contract.
 
 Restaurant managers and admins manage menus under `/v1/restaurant-management/restaurants/{restaurantId}/menus`. Managers use the ID from their profile, and admins can manage any restaurant. The [menu management spec](docs/specs/94-let-restaurant-managers-edit-their-restaurants-menu.md) lists the endpoints, request fields and visibility rules.
 

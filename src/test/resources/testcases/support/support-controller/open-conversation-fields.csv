@@ -1,0 +1,9 @@
+subject,subjectLength,message,messageLength,reason,expected
+text,1,text,1,"BVA: both fields may have one character",201
+text,120,text,4000,"BVA: both fields accept their maximum length",201
+text,121,text,1,"BVA: the subject exceeds 120 characters",400
+text,1,text,4001,"BVA: the message exceeds 4000 characters",400
+missing,0,text,1,"EP: the subject is required",400
+text,1,missing,0,"EP: the initial message is required",400
+blank,1,text,1,"EP: a blank subject is invalid",400
+text,1,blank,1,"EP: a blank initial message is invalid",400

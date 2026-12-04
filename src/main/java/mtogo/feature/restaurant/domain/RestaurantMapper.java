@@ -15,10 +15,16 @@ public class RestaurantMapper
         return new RestaurantDTO(restaurant.getId(), restaurant.getName(), restaurant.canAcceptOrders());
     }
 
-    public ManagedRestaurantDTO toManagedDTO(Restaurant restaurant)
+    public ManagedRestaurantDTO toManagedDTO(Restaurant restaurant, List<String> deactivationReasons)
     {
         return new ManagedRestaurantDTO(restaurant.getId(), restaurant.getName(), restaurant.isAcceptingOrders(),
-                restaurant.getActivation());
+                restaurant.getActivation(), List.copyOf(deactivationReasons));
+    }
+
+    public RestaurantDeactivationDTO toDeactivationDTO(RestaurantDeactivation deactivation)
+    {
+        return new RestaurantDeactivationDTO(deactivation.getId(), deactivation.getRestaurantId(),
+                deactivation.getAdminId(), deactivation.getDeactivatedAt(), List.copyOf(deactivation.getReasons()));
     }
 
     public void updateProfile(Restaurant restaurant, UpdateRestaurantProfileDTO request)

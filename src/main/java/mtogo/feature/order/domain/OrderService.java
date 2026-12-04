@@ -37,7 +37,7 @@ import mtogo.feature.user.data.UserRepository;
 import mtogo.feature.user.domain.CustomerDeliveryAddressService;
 import mtogo.feature.user.domain.User;
 import mtogo.feature.user.domain.UserProfile;
-import mtogo.feature.order.presentation.dto.response.PageDTO;
+import mtogo.presentation.dto.response.PageDTO;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;

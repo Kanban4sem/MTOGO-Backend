@@ -1,6 +1,6 @@
 # Let restaurant managers manage their restaurant
 
-**Version:** 1.0 · **Date:** 2026-12-02 · **Issue:** #96 · **Feature flag:** None
+**Version:** 2.0 · **Date:** 2026-12-04 · **Issue:** #96 · **Feature flag:** None
 
 ## Acceptance criteria
 
@@ -20,11 +20,12 @@ Copied from [issue #96](https://github.com/Kanban4sem/MTOGO-Backend/issues/96).
 5. Visitors can list the restaurant and read its menus when it is active and accepts orders. Otherwise the list omits the restaurant and direct menu requests return `404`.
 6. Customers who still have a menu item in their basket receive `409` when they try to order from a deactivated restaurant. Orders already placed can continue through their lifecycle.
 7. Admin dashboard rows keep showing every restaurant and report whether it currently accepts orders.
+8. A manager can read their restaurant's reasons for the current admin deactivation in the profile, as described in [issue #97](97-let-admins-deactivate-restaurants-and-contact-their-managers.md).
 
 ## Implementation decisions
 
 - Every route uses the restaurant association of the authenticated user. All routes require the `RESTAURANT` role. Requests carry no target restaurant ID.
-- The four routes return `200` with `{ id, name, acceptsOrders, activation }`. The profile's `acceptsOrders` is the saved setting. `activation` is `ACTIVE`, `DEACTIVATED_BY_RESTAURANT` or `DEACTIVATED_BY_ADMIN`.
+- The four routes return `200` with `{ id, name, acceptsOrders, activation, deactivationReasons }`. The profile's `acceptsOrders` is the saved setting. `activation` is `ACTIVE`, `DEACTIVATED_BY_RESTAURANT` or `DEACTIVATED_BY_ADMIN`. `deactivationReasons` is an array of strings for the current admin deactivation, empty in other states.
 
 | Method and path                       | Request body                | Purpose                       |
 | ------------------------------------- | --------------------------- | ----------------------------- |
@@ -61,8 +62,16 @@ The display name is the restaurant's only editable profile field in the current 
 - **Tests** — The cases listed above are in the change. The developer will run the tests and SonarQube checks.
 - **Follow-up** — Sync the shared glossary terms as part of the linked frontend issue.
 
+### Spec 2.0 - 2026-12-04 - #97
+
+- **Built** — The restaurant management response includes reasons for the current admin deactivation.
+- **Deviations** — None.
+- **Tests** — `AdminRestaurantControllerTest` checks profile reasons for managers of the affected restaurant and a different restaurant.
+- **Follow-up** — The restaurant manager frontend reads the reasons as part of [frontend issue #67](https://github.com/Kanban4sem/MTOGO-Frontend/issues/67).
+
 ## Changelog
 
-| Version | Date       | Change        | Issue |
-| ------- | ---------- | ------------- | ----- |
-| 1.0     | 2026-12-02 | First version | #96   |
+| Version | Date       | Change                                                    | Issue |
+| ------- | ---------- | --------------------------------------------------------- | ----- |
+| 1.0     | 2026-12-02 | First version                                             | #96   |
+| 2.0     | 2026-12-04 | Show admin deactivation reasons on the restaurant profile | #97   |

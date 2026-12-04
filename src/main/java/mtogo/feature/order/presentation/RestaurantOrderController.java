@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Min;
 import mtogo.feature.order.domain.OrderService;
 import mtogo.feature.order.domain.OrderStatus;
 import mtogo.feature.order.presentation.dto.request.UpdateRestaurantOrderStatusDTO;
-import mtogo.feature.order.presentation.dto.response.PageDTO;
+import mtogo.presentation.dto.response.PageDTO;
 import mtogo.feature.order.presentation.dto.response.RestaurantOrderDTO;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;

@@ -1,4 +1,4 @@
-package mtogo.feature.order.presentation.dto.response;
+package mtogo.presentation.dto.response;
 
 import java.util.List;
 import io.swagger.v3.oas.annotations.media.Schema;

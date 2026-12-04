@@ -9,6 +9,8 @@ The account model is split into user (User and UserProfile), address (Address an
 
 For [issue #96](specs/96-let-restaurant-managers-manage-their-restaurant.md), the restaurant's activation records who deactivated it so only a self-deactivation can be reversed by a restaurant manager. Order acceptance is a separate setting that applies while the restaurant is active.
 
+For [issue #97](specs/97-let-admins-deactivate-restaurants-and-contact-their-managers.md), an admin deactivation records its reasons. A support conversation belongs to one user and can concern their restaurant. Its messages come from that user or an admin. An admin can close the conversation.
+
 ```mermaid
 classDiagram
 direction TB
@@ -74,6 +76,28 @@ class RestaurantActivation {
     ACTIVE
     DEACTIVATED_BY_RESTAURANT
     DEACTIVATED_BY_ADMIN
+}
+
+class RestaurantDeactivation {
+    +Instant deactivatedAt
+    +List~String~ reasons
+}
+
+class SupportConversation {
+    +String subject
+    +SupportConversationStatus status
+    +Instant closedAt
+}
+
+class SupportConversationStatus {
+    <<enumeration>>
+    OPEN
+    CLOSED
+}
+
+class SupportMessage {
+    +String message
+    +Instant sentAt
 }
 
 class Menu {
@@ -239,6 +263,14 @@ User "1" *-- "1" UserProfile : has
 User "1" --> "0..*" Order : places
 User "0..1" --> "0..*" Order : delivers
 User "0..*" --> "0..1" Restaurant : handlesOrdersFor
+
+Restaurant "1" --> "0..*" RestaurantDeactivation : hasHistory
+User "1" --> "0..*" RestaurantDeactivation : recordsAsAdmin
+User "1" --> "0..*" SupportConversation : owns
+Restaurant "0..1" <-- "0..*" SupportConversation : concerns
+User "0..1" <-- "0..*" SupportConversation : closedByAdmin
+SupportConversation "1" *-- "1..*" SupportMessage : contains
+User "1" --> "0..*" SupportMessage : authors
 
 %% Menus
 Restaurant "1" *-- "0..*" Menu : offers

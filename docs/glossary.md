@@ -1,6 +1,6 @@
 # Glossary
 
-**Version:** 3.0 · **Date:** 2026-12-02
+**Version:** 3.1 · **Date:** 2026-12-04
 
 The domain language of MTOGO. Code, issues, specs and documentation call each concept by the name recorded here, as described in [CONTRIBUTING](../CONTRIBUTING.md#language). Terms are added while an issue is grilled.
 
@@ -34,6 +34,20 @@ The restaurant's setting for whether it takes new orders while active on MTOGO.
 
 **Deactivated restaurant**:
 A restaurant that has been removed from the customer catalogue by its restaurant manager or an admin. A restaurant manager can reverse their own restaurant's self-deactivation.
+
+**Restaurant deactivation**:
+The decision to remove a restaurant from the customer catalogue. An admin deactivation records who made the decision, when and why.
+
+### Support
+
+**Support conversation**:
+A private exchange between one account and MTOGO admins. Either side can start it and an admin can close it.
+
+**Support message**:
+A written reply or opening message in a support conversation, with its author and time.
+
+**Support conversation status**:
+Open or Closed. An open conversation accepts messages. A closed conversation keeps its history available to its participants.
 
 ### Ordering
 
@@ -204,3 +218,4 @@ _Avoid_: Bonus budget
 | 1.3     | 2026-12-02 | Define restaurant activation and order acceptance     | #96   |
 | 2.0     | 2026-12-02 | Link delivery agent applications to customer accounts | #112  |
 | 3.0     | 2026-12-02 | Add address register                                  | #111  |
+| 3.1     | 2026-12-04 | Add restaurant deactivation and support terms         | #97   |

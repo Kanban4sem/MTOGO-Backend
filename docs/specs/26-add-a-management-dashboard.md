@@ -1,6 +1,6 @@
 # Add a management dashboard
 
-**Version:** 3.0 · **Date:** 2026-12-02 · **Issue:** #26 · **Feature flag:** None
+**Version:** 4.0 · **Date:** 2026-12-04 · **Issue:** #26 · **Feature flag:** None
 
 ## Acceptance criteria
 
@@ -60,6 +60,7 @@ Copied from #26. The issue is the source: change the issue first, then this copy
 31. With no orders, the counts are 0, orders per 24 hours is 0.0, sales is 0.00 and every average time has no value.
 32. For all of MTOGO, the counts and sales equal the sums over the restaurant rows. The averages are taken over all of MTOGO's orders, not over the restaurant rows' averages.
 33. The step averages cover different orders, so they don't have to add up to the average delivery time.
+34. Each restaurant's row shows its activation and its managers' email and phone, as described in [issue #97](97-let-admins-deactivate-restaurants-and-contact-their-managers.md).
 
 ## Implementation decisions
 
@@ -97,6 +98,10 @@ Copied from #26. The issue is the source: change the issue first, then this copy
         "id": 2,
         "name": "MTOGO Bakery",
         "acceptsOrders": true,
+        "activation": "ACTIVE",
+        "managers": [
+          { "userId": 15, "email": "manager@example.test", "phoneNumber": null }
+        ],
         "openOrders": 3,
         "...": "the same figures as total"
       }
@@ -184,6 +189,13 @@ Admins keep MTOGO in order but don't run restaurants. Restaurants own their deta
 - **Tests** — `DashboardServiceTest` checks the value in the sorted restaurant rows.
 - **Follow-up** — None.
 
+### Spec 4.0 - 2026-12-04 - #97
+
+- **Built** — Dashboard rows add activation and manager contacts, including when a restaurant is deactivated.
+- **Deviations** — None.
+- **Tests** — `AdminRestaurantControllerTest` checks that the dashboard lists the managers' email and available phone for a deactivated restaurant.
+- **Follow-up** — The dashboard frontend displays these fields as part of [frontend issue #67](https://github.com/Kanban4sem/MTOGO-Frontend/issues/67).
+
 ## Changelog
 
 | Version | Date       | Change                                            | Issue |
@@ -191,3 +203,4 @@ Admins keep MTOGO in order but don't run restaurants. Restaurants own their deta
 | 1.0     | 2026-11-25 | First version                                     | #26   |
 | 2.0     | 2026-11-25 | The dashboard no longer follows the ordering flag | #44   |
 | 3.0     | 2026-12-02 | Reflect deactivation in order acceptance          | #96   |
+| 4.0     | 2026-12-04 | List activation and restaurant manager contacts   | #97   |

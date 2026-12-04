@@ -1,0 +1,6 @@
+role,readStatus,sendStatus,reason
+OWNER,200,201,"DT: the account can read and reply"
+ADMIN,200,201,"DT: an admin can read and reply"
+CUSTOMER,404,404,"DT: a different customer cannot tell whether the conversation exists"
+DELIVERY_AGENT,404,404,"DT: a different delivery agent cannot tell whether the conversation exists"
+ANONYMOUS,401,401,"DT: support requires authentication"
