@@ -1,6 +1,7 @@
 package mtogo.feature.order.presentation;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,6 +11,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import io.restassured.response.Response;
+import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
 import mtogo.feature.order.OrderTestData;
 import mtogo.feature.order.domain.OrderStatus;
@@ -77,6 +79,20 @@ class DeliveryAgentOrderControllerTest extends OrderTestData
     }
 
     @Test
+    @DisplayName("API contract - the delivery agent's list documents its page and PageDTO response, not the deprecated full list")
+    void getAllContract()
+    {
+        JsonPath docs = given().port(port).get("/v3/api-docs").then().statusCode(200).extract().jsonPath();
+        String operation = "paths.'" + PATH + "'.get.";
+
+        assertThat(docs.getString(operation + "summary"), startsWith("List one page"));
+        assertThat(docs.getList(operation + "parameters.name"), hasItems("page", "size"));
+        assertThat(docs.getString(operation + "responses.'200'.content.'*/*'.schema.$ref"), containsString("PageDTO"));
+        assertThat(docs.getString(operation + "responses.'400'.content.'application/problem+json'.schema.$ref"),
+                containsString("ValidationProblemDTO"));
+    }
+
+    @Test
     @DisplayName("Take - simultaneous requests can assign an order to only one agent")
     void takeConcurrently() throws Exception
     {
@@ -102,14 +118,83 @@ class DeliveryAgentOrderControllerTest extends OrderTestData
         }
     }
 
-    @ParameterizedTest(name = "[{index}] {2}")
+    @ParameterizedTest(name = "[{index}] {3}")
     @CsvFileSource(resources = "/testcases/order/delivery-agent-order-controller/get-all-access.csv", numLinesToSkip = 1)
-    @DisplayName("Get all - only delivery agents can list deliveries")
-    void getAllAccess(String role, int expected, String reason)
+    @DisplayName("Get all - only delivery agents can list deliveries, paged or not")
+    void getAllAccess(String role, boolean paged, int expected, String reason)
     {
-        Response result = requester(role).get(PATH);
+        RequestSpecification requester = requester(role);
+        if (paged)
+        {
+            requester.queryParam("page", 1).queryParam("view", "OPEN");
+        }
+
+        Response result = requester.get(PATH);
 
         assertStatus(result, expected);
+        if (expected == 200 && paged)
+        {
+            result.then().body("items.size()", is(0)).body("totalItems", is(0)).body("totalPages", is(0));
+        }
+    }
+
+    @ParameterizedTest(name = "[{index}] {4}")
+    @CsvFileSource(resources = "/testcases/order/delivery-agent-order-controller/get-all-paging-params.csv", numLinesToSkip = 1, nullValues = "NULL")
+    @DisplayName("Get all - a page is from 1, with a size from 1 to 50 and 10 by default, and a known view")
+    void getAllPagingParams(String page, String size, String view, int expected, String reason)
+    {
+        RequestSpecification requester = requester("DELIVERY_AGENT").queryParam("page", page);
+        if (size != null)
+        {
+            requester.queryParam("size", size);
+        }
+        if (view != null)
+        {
+            requester.queryParam("view", view);
+        }
+
+        Response result = requester.get(PATH);
+
+        assertStatus(result, expected);
+        if (expected == 200)
+        {
+            result.then().body("page", is(Integer.parseInt(page))).body("size",
+                    is(size == null ? 10 : Integer.parseInt(size)));
+        }
+    }
+
+    @ParameterizedTest(name = "[{index}] {2}")
+    @CsvFileSource(resources = "/testcases/order/delivery-agent-order-controller/get-all-transition.csv", numLinesToSkip = 1)
+    @DisplayName("Get all - without a page, the list holds every order as before and ignores the size and view")
+    void getAllTransition(String query, String expected, String reason)
+    {
+        long customerId = customer();
+        long itemId = item(menu(restaurant("Bakery", true), "Lunch", true), "Bun", "12.50");
+        long firstOrderId = placeReady(customerId, itemId);
+        long latestOrderId = placeReady(customerId, itemId);
+
+        Response result = requester("DELIVERY_AGENT").get(query.equals("NONE") ? PATH : PATH + "?" + query);
+
+        result.then().statusCode(200);
+        if (expected.equals("PAGE"))
+        {
+            result.then().body("items.id", contains((int) latestOrderId, (int) firstOrderId)).body("page", is(1))
+                    .body("size", is(10)).body("totalItems", is(2)).body("totalPages", is(1));
+        } else
+        {
+            result.then().body("id", contains((int) latestOrderId, (int) firstOrderId));
+        }
+    }
+
+    private long placeReady(long customerId, long itemId)
+    {
+        long orderId = orders
+                .place(customerId,
+                        new PlaceOrderDTO(List.of(new PlaceOrderDTO.OrderLine(itemId, 2)),
+                                new PlaceOrderDTO.DeliveryAddress("Test Street 10", "1165", "Copenhagen"), "tok_visa"))
+                .id();
+        setOrder(orderId, OrderStatus.READY.name(), null);
+        return orderId;
     }
 
     @ParameterizedTest(name = "[{index}] {3}")

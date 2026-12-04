@@ -1,0 +1,4 @@
+list,fewOrders,manyOrders,reason
+CUSTOMER,1,20,"EP: the customer's page of 20 orders runs as many statements as their page of 1"
+RESTAURANT,1,20,"EP: the restaurant's page of 20 orders runs as many statements as its page of 1"
+DELIVERY_AGENT,1,20,"EP: the delivery agent's page of 20 delivered orders runs as many statements as their page of 1"

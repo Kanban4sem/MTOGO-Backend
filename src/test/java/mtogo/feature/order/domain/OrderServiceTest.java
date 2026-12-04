@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import jakarta.persistence.EntityManagerFactory;
 import mtogo.exceptions.ApiException;
@@ -30,11 +31,13 @@ import mtogo.feature.order.presentation.dto.request.PlaceOrderDTO;
 import mtogo.feature.order.presentation.dto.request.UpdateDeliveryAgentOrderDTO;
 import mtogo.feature.order.presentation.dto.request.UpdateRestaurantOrderStatusDTO;
 import mtogo.feature.order.presentation.dto.response.CustomerOrderDTO;
+import mtogo.feature.order.presentation.dto.response.CustomerOrderSummaryDTO;
 import mtogo.feature.order.presentation.dto.response.DeliveryAddressDTO;
 import mtogo.feature.order.presentation.dto.response.DeliveryAgentOrderDTO;
 import mtogo.feature.order.presentation.dto.response.OrderDTO;
 import mtogo.feature.order.presentation.dto.response.OrderLineDTO;
 import mtogo.feature.order.presentation.dto.response.RestaurantOrderDTO;
+import mtogo.feature.order.presentation.dto.response.PageDTO;
 import mtogo.testsupport.BrokenRuleUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -501,6 +504,134 @@ class OrderServiceTest extends CommissionTestData
         assertThat(listed(list, userId), is(listedOrders.expected(list)));
     }
 
+    @ParameterizedTest(name = "[{index}] {5}")
+    @CsvFileSource(resources = "/testcases/order/order-service/get-order-pages.csv", numLinesToSkip = 1)
+    @DisplayName("Get order pages - each page holds its part of the list, newest first, with the list's totals, and at most 50 orders")
+    void getOrderPagesHoldTheirPartOfTheList(OrderList list, int orderCount, int page, int size, int expected,
+            String reason)
+    {
+        assertPageWindow(list, orderCount, page, size, expected);
+    }
+
+    @ParameterizedTest(name = "[{index}] {2}")
+    @CsvFileSource(resources = "/testcases/order/order-service/get-restaurant-orders-by-status.csv", numLinesToSkip = 1, nullValues = "NULL")
+    @DisplayName("Get restaurant order page - holds only the restaurant's own orders, in the chosen status or in every status")
+    void getRestaurantOrderPageFiltersByStatus(OrderStatus status, String expected, String reason)
+    {
+        long customerId = customer();
+        long restaurantId = restaurant("Listed", true);
+        long managerId = restaurantManager("manager@example.test", restaurantId);
+        Map<OrderStatus, Long> orderIds = new EnumMap<>(OrderStatus.class);
+        for (OrderStatus orderStatus : OrderStatus.values())
+        {
+            orderIds.put(orderStatus, orderIn(restaurantId, customerId, orderStatus, null));
+        }
+        orderIn(restaurant("Other", true), customerId, OrderStatus.PLACED, null);
+
+        List<Long> listed = orders.getRestaurantOrders(managerId, status, 1, 50).items().stream()
+                .map(RestaurantOrderDTO::id).toList();
+
+        assertThat(listed,
+                is(Stream.of(expected.split(" ")).map(name -> orderIds.get(OrderStatus.valueOf(name))).toList()));
+    }
+
+    @ParameterizedTest(name = "[{index}] {2}")
+    @CsvFileSource(resources = "/testcases/order/order-service/get-delivery-agent-orders-by-view.csv", numLinesToSkip = 1)
+    @DisplayName("Get delivery agent order page - each view holds exactly its orders and never another agent's")
+    void getDeliveryAgentOrderPageShowsTheView(DeliveryAgentOrderView view, String expected, String reason)
+    {
+        long customerId = customer();
+        long restaurantId = restaurant("Listed", true);
+        long agentId = deliveryAgent("me");
+        long otherAgentId = deliveryAgent("other");
+        // Each order is labelled by who has taken it and its status.
+        Map<String, Long> orderIds = new HashMap<>();
+        for (String label : List.of("NONE:PLACED", "NONE:READY", "ME:READY", "ME:PICKED_UP", "ME:DELIVERED",
+                "OTHER:READY", "OTHER:PICKED_UP", "OTHER:DELIVERED"))
+        {
+            String[] parts = label.split(":");
+            orderIds.put(label, orderIn(restaurantId, customerId, OrderStatus.valueOf(parts[1]),
+                    assignedAgent(parts[0], agentId, otherAgentId)));
+        }
+
+        List<Long> listed = orders.getDeliveryAgentOrders(agentId, view, 1, 50).items().stream()
+                .map(DeliveryAgentOrderDTO::id).toList();
+
+        assertThat(listed, is(Stream.of(expected.split(" ")).map(orderIds::get).toList()));
+    }
+
+    @ParameterizedTest(name = "[{index}] {3}")
+    @CsvFileSource(resources = "/testcases/order/order-service/get-order-pages-statement-count.csv", numLinesToSkip = 1)
+    @DisplayName("Get order pages - runs the same number of SQL statements however many orders the page holds")
+    void getOrderPagesRunTheSameStatementsHoweverManyOrders(OrderList list, int fewOrders, int manyOrders,
+            String reason)
+    {
+        PagedList pagedList = pagedList(list);
+
+        pagedList.orders().add(fewOrders, pagedList.status());
+        long fewStatements = countStatements(entityManagerFactory, () -> listedPage(list, pagedList.userId(), 1, 50));
+        pagedList.orders().add(manyOrders - fewOrders, pagedList.status());
+        long manyStatements = countStatements(entityManagerFactory, () -> listedPage(list, pagedList.userId(), 1, 50));
+
+        assertThat(manyStatements, is(fewStatements));
+        assertThat(listedPage(list, pagedList.userId(), 1, 50).items(), is(pagedList.orders().expected(list)));
+    }
+
+    private void assertPageWindow(OrderList list, int orderCount, int page, int size, int expected)
+    {
+        PagedList pagedList = pagedList(list);
+        pagedList.orders().add(orderCount, pagedList.status());
+        List<ListedOrder> all = pagedList.orders().expected(list);
+
+        PageDTO<ListedOrder> result = listedPage(list, pagedList.userId(), page, size);
+
+        int from = Math.min((page - 1) * size, orderCount);
+        assertThat(result.items(), is(all.subList(from, Math.min(from + size, orderCount))));
+        assertThat(result.items().size(), is(expected));
+        assertThat(result.page(), is(page));
+        assertThat(result.size(), is(size));
+        assertThat(result.totalItems(), is((long) orderCount));
+        assertThat(result.totalPages(), is((orderCount + size - 1) / size));
+    }
+
+    // A list's account, with orders that the list shows in the status they are
+    // added in: the delivery agent's delivered orders, and Ready orders for the
+    // others. A restaurant's list holds only its own orders. The other lists
+    // spread theirs over two restaurants, so a restaurant loaded per order would
+    // add a statement to the longer page.
+    private PagedList pagedList(OrderList list)
+    {
+        long restaurantId = restaurant("Listed", true);
+        long customerId = customer();
+        long agentId = deliveryAgent("me");
+        Map<Long, String> restaurants = new LinkedHashMap<>();
+        restaurants.put(restaurantId, "Listed");
+        if (list != OrderList.RESTAURANT)
+        {
+            restaurants.put(restaurant("Other", true), "Other");
+        }
+        long userId = switch (list)
+        {
+            case RESTAURANT -> restaurantManager("manager@example.test", restaurantId);
+            case CUSTOMER -> customerId;
+            case DELIVERY_AGENT -> agentId;
+        };
+        OrderStatus status = list == OrderList.DELIVERY_AGENT ? OrderStatus.DELIVERED : OrderStatus.READY;
+        return new PagedList(userId, new ListedOrders(restaurants, customerId, agentId), status);
+    }
+
+    private record PagedList(long userId, ListedOrders orders, OrderStatus status)
+    {
+    }
+
+    private long orderIn(long restaurantId, long customerId, OrderStatus status, Long agentId)
+    {
+        long orderId = orderAt(restaurantId, customerId, "50.00",
+                new EnumMap<>(Map.of(OrderStatus.PLACED, NOW.minus(Duration.ofHours(1)))));
+        setOrder(orderId, status.name(), agentId);
+        return orderId;
+    }
+
     @ParameterizedTest(name = "[{index}] {3}")
     @CsvFileSource(resources = "/testcases/order/order-service/deliver-scale-choice.csv", numLinesToSkip = 1)
     @DisplayName("Deliver - stores the amounts from the restaurant's own scale, or else the highest sales tier its sales reach")
@@ -689,15 +820,47 @@ class OrderServiceTest extends CommissionTestData
     {
         return switch (list)
         {
-            case RESTAURANT -> orders.getRestaurantOrders(userId).stream()
-                    .map(order -> new ListedOrder(order.id(), order.placedAt(), null, null, lineNames(order.lines())))
-                    .toList();
-            case CUSTOMER -> orders.getCustomerOrders(userId).stream()
-                    .map(order -> new ListedOrder(order.id(), null, null, order.deliveryAddress(), null)).toList();
+            case RESTAURANT -> orders.getRestaurantOrders(userId).stream().map(OrderServiceTest::listed).toList();
+            case CUSTOMER -> orders.getCustomerOrders(userId).stream().map(OrderServiceTest::listed).toList();
             case DELIVERY_AGENT ->
-                orders.getDeliveryAgentOrders(userId).stream().map(order -> new ListedOrder(order.id(), null,
-                        order.restaurantName(), order.deliveryAddress(), lineNames(order.lines()))).toList();
+                orders.getDeliveryAgentOrders(userId).stream().map(OrderServiceTest::listed).toList();
         };
+    }
+
+    // The paged lists read the same fields. The delivery agent's page is their
+    // delivered orders.
+    private PageDTO<ListedOrder> listedPage(OrderList list, long userId, int page, int size)
+    {
+        return switch (list)
+        {
+            case RESTAURANT -> listed(orders.getRestaurantOrders(userId, null, page, size), OrderServiceTest::listed);
+            case CUSTOMER -> listed(orders.getCustomerOrders(userId, page, size), OrderServiceTest::listed);
+            case DELIVERY_AGENT ->
+                listed(orders.getDeliveryAgentOrders(userId, DeliveryAgentOrderView.DELIVERED, page, size),
+                        OrderServiceTest::listed);
+        };
+    }
+
+    private static <T> PageDTO<ListedOrder> listed(PageDTO<T> page, Function<T, ListedOrder> read)
+    {
+        return new PageDTO<>(page.items().stream().map(read).toList(), page.page(), page.size(), page.totalItems(),
+                page.totalPages());
+    }
+
+    private static ListedOrder listed(RestaurantOrderDTO order)
+    {
+        return new ListedOrder(order.id(), order.placedAt(), null, null, lineNames(order.lines()));
+    }
+
+    private static ListedOrder listed(CustomerOrderSummaryDTO order)
+    {
+        return new ListedOrder(order.id(), null, null, order.deliveryAddress(), null);
+    }
+
+    private static ListedOrder listed(DeliveryAgentOrderDTO order)
+    {
+        return new ListedOrder(order.id(), null, order.restaurantName(), order.deliveryAddress(),
+                lineNames(order.lines()));
     }
 
     private static List<String> lineNames(List<OrderLineDTO> lines)
@@ -749,23 +912,38 @@ class OrderServiceTest extends CommissionTestData
         {
             for (int i = 0; i < count; i++)
             {
-                long restaurantId = restaurantIds.get(placed.size() % restaurantIds.size());
-                Instant placedAt = NOW.minus(Duration.ofHours(1)).plusSeconds(placed.size());
-                long orderId = orderAt(restaurantId, customerId, "50.00", new EnumMap<>(Map.of(OrderStatus.PLACED,
-                        placedAt, OrderStatus.READY, placedAt.plus(Duration.ofMinutes(10)))));
-                for (int line = 0; line < LINE_NAMES.size(); line++)
-                {
-                    jdbc.update("""
-                            INSERT INTO order_lines (order_id, menu_item_id, name, unit_price, quantity)
-                            VALUES (?, ?, ?, 25.00, 1)
-                            """, orderId, itemIds.get(restaurantId).get(line), LINE_NAMES.get(line));
-                }
-                if (placed.size() % 2 == 1)
-                {
-                    setOrder(orderId, OrderStatus.PICKED_UP.name(), agentId);
-                }
-                placed.put(orderId, new PlacedOrder(placedAt, restaurantNames.get(restaurantId)));
+                add(placed.size() % 2 == 1 ? OrderStatus.PICKED_UP : OrderStatus.READY);
             }
+        }
+
+        // Adds orders in one status. A Ready order stays without a delivery agent,
+        // and an order in a later status is the delivery agent's.
+        void add(int count, OrderStatus status)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                add(status);
+            }
+        }
+
+        private void add(OrderStatus status)
+        {
+            long restaurantId = restaurantIds.get(placed.size() % restaurantIds.size());
+            Instant placedAt = NOW.minus(Duration.ofHours(1)).plusSeconds(placed.size());
+            long orderId = orderAt(restaurantId, customerId, "50.00", new EnumMap<>(
+                    Map.of(OrderStatus.PLACED, placedAt, OrderStatus.READY, placedAt.plus(Duration.ofMinutes(10)))));
+            for (int line = 0; line < LINE_NAMES.size(); line++)
+            {
+                jdbc.update("""
+                        INSERT INTO order_lines (order_id, menu_item_id, name, unit_price, quantity)
+                        VALUES (?, ?, ?, 25.00, 1)
+                        """, orderId, itemIds.get(restaurantId).get(line), LINE_NAMES.get(line));
+            }
+            if (status != OrderStatus.READY)
+            {
+                setOrder(orderId, status.name(), agentId);
+            }
+            placed.put(orderId, new PlacedOrder(placedAt, restaurantNames.get(restaurantId)));
         }
 
         List<ListedOrder> expected(OrderList list)

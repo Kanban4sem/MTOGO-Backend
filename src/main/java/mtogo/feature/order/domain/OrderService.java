@@ -36,7 +36,10 @@ import mtogo.feature.user.data.UserRepository;
 import mtogo.feature.user.domain.CustomerDeliveryAddressService;
 import mtogo.feature.user.domain.User;
 import mtogo.feature.user.domain.UserProfile;
+import mtogo.feature.order.presentation.dto.response.PageDTO;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -127,6 +130,13 @@ public class OrderService
     }
 
     @Transactional(readOnly = true)
+    public PageDTO<CustomerOrderSummaryDTO> getCustomerOrders(Long customerId, int page, int size)
+    {
+        Page<Order> customerOrders = orders.findAllByCustomerIdOrderByIdDesc(customerId, pageRequest(page, size));
+        return PageDTO.of(customerOrders, customerOrders.map(mapper::toCustomerOrderSummaryDTO).getContent());
+    }
+
+    @Transactional(readOnly = true)
     public CustomerOrderDTO getCustomerOrder(Long customerId, Long orderId)
     {
         return orders.findByIdAndCustomerId(orderId, customerId).map(mapper::toCustomerOrderDTO)
@@ -145,6 +155,23 @@ public class OrderService
             orders.findAllWithStatusChanges(restaurantOrders);
         }
         return restaurantOrders.stream().map(mapper::toRestaurantOrderDTO).toList();
+    }
+
+    /**
+     * Lists one page of the restaurant's orders, newest first, in the given status
+     * or, when it is null, in every status.
+     */
+    @Transactional(readOnly = true)
+    public PageDTO<RestaurantOrderDTO> getRestaurantOrders(Long userId, OrderStatus status, int page, int size)
+    {
+        Page<Long> ids = orders.findIdsByRestaurantId(getRestaurantId(userId), status, pageRequest(page, size));
+        if (!ids.hasContent())
+        {
+            return PageDTO.of(ids, List.of());
+        }
+        List<Order> restaurantOrders = orders.findAllWithLinesByIdIn(ids.getContent());
+        orders.findAllWithStatusChanges(restaurantOrders);
+        return PageDTO.of(ids, restaurantOrders.stream().map(mapper::toRestaurantOrderDTO).toList());
     }
 
     @Transactional
@@ -166,6 +193,26 @@ public class OrderService
     {
         return orders.findAllByDeliveryAgentIdOrStatusAndDeliveryAgentIsNullOrderByIdDesc(agentId, OrderStatus.READY)
                 .stream().map(order -> mapper.toDeliveryAgentOrderDTO(order, agentId)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PageDTO<DeliveryAgentOrderDTO> getDeliveryAgentOrders(Long agentId, DeliveryAgentOrderView view, int page,
+            int size)
+    {
+        PageRequest pageRequest = pageRequest(page, size);
+        Page<Long> ids = switch (view)
+        {
+            case UNASSIGNED -> orders.findUnassignedIds(OrderStatus.READY, pageRequest);
+            case OPEN -> orders.findIdsByDeliveryAgentId(agentId, List.of(OrderStatus.READY, OrderStatus.PICKED_UP),
+                    pageRequest);
+            case DELIVERED -> orders.findIdsByDeliveryAgentId(agentId, List.of(OrderStatus.DELIVERED), pageRequest);
+        };
+        if (!ids.hasContent())
+        {
+            return PageDTO.of(ids, List.of());
+        }
+        return PageDTO.of(ids, orders.findAllForDeliveryByIdIn(ids.getContent()).stream()
+                .map(order -> mapper.toDeliveryAgentOrderDTO(order, agentId)).toList());
     }
 
     @Transactional
@@ -225,6 +272,13 @@ public class OrderService
         CommissionAmounts amounts = commissions.calculate(restaurantId, sales, order.getTotal());
         order.moveTo(OrderStatus.DELIVERED, deliveredAt);
         order.recordCommission(amounts);
+    }
+
+    // The API counts pages from 1 and Spring from 0. Each list's query fixes its
+    // order, newest first, so the request carries no sort.
+    private static PageRequest pageRequest(int page, int size)
+    {
+        return PageRequest.of(page - 1, size);
     }
 
     // PostgreSQL keeps microseconds, so a time compared with stored times is cut to

@@ -1,0 +1,4 @@
+view,expected,reason
+UNASSIGNED,NONE:READY,"DT: the unassigned view holds only ready orders no agent has taken"
+OPEN,ME:PICKED_UP ME:READY,"DT: the open view holds only the agent's own ready and picked-up orders"
+DELIVERED,ME:DELIVERED,"DT: the delivered view holds only the agent's own delivered orders"

@@ -1,0 +1,8 @@
+status,expected,reason
+NULL,DELIVERED PICKED_UP READY REJECTED ACCEPTED PLACED,"EP: without a status the page holds the restaurant's orders in every status and no other restaurant's"
+PLACED,PLACED,"EP: only the restaurant's placed order, not the other restaurant's"
+ACCEPTED,ACCEPTED,"EP: only the accepted order"
+REJECTED,REJECTED,"EP: only the rejected order"
+READY,READY,"EP: only the ready order"
+PICKED_UP,PICKED_UP,"EP: only the picked-up order"
+DELIVERED,DELIVERED,"EP: only the delivered order"

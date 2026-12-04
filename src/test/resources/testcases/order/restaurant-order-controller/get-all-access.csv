@@ -1,5 +1,9 @@
-role,expected,reason
-ANONYMOUS,401,"DT: authentication is required"
-CUSTOMER,403,"EP: a customer cannot list restaurant orders"
-DELIVERY_AGENT,403,"EP: a delivery agent cannot list restaurant orders"
-RESTAURANT,200,"DT: a restaurant can list its own orders even when there are none"
+role,paged,expected,reason
+ANONYMOUS,false,401,"DT: authentication is required"
+CUSTOMER,false,403,"EP: a customer cannot list restaurant orders"
+DELIVERY_AGENT,false,403,"EP: a delivery agent cannot list restaurant orders"
+RESTAURANT,false,200,"DT: a restaurant can list its own orders even when there are none"
+ANONYMOUS,true,401,"DT: authentication is required for a page"
+CUSTOMER,true,403,"EP: a customer cannot list a page of restaurant orders"
+DELIVERY_AGENT,true,403,"EP: a delivery agent cannot list a page of restaurant orders"
+RESTAURANT,true,200,"DT: a restaurant can list a page of its own orders even when there are none"

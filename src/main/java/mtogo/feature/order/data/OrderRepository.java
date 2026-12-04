@@ -8,6 +8,8 @@ import java.util.Optional;
 import jakarta.persistence.LockModeType;
 import mtogo.feature.order.domain.Order;
 import mtogo.feature.order.domain.OrderStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -45,6 +47,63 @@ public interface OrderRepository extends JpaRepository<Order, Long>
             OrderStatus status);
 
     long countByStatusAndDeliveryAgentIsNull(OrderStatus status);
+
+    @EntityGraph(attributePaths = {"deliveryAddress", "deliveryAddress.postalCode"})
+    Page<Order> findAllByCustomerIdOrderByIdDesc(Long customerId, Pageable pageable);
+
+    /**
+     * Finds one page of ids of the restaurant's orders, newest first, in the given
+     * status or, when it is null, in every status. The orders come from
+     * {@link #findAllWithLinesByIdIn}, because a query that fetches the order lines
+     * can't be paged in SQL.
+     */
+    @Query(value = """
+            select o.id from Order o
+            where o.restaurant.id = :restaurantId and (:status is null or o.status = :status)
+            order by o.id desc
+            """, countQuery = """
+            select count(o) from Order o
+            where o.restaurant.id = :restaurantId and (:status is null or o.status = :status)
+            """)
+    Page<Long> findIdsByRestaurantId(@Param("restaurantId") Long restaurantId, @Param("status") OrderStatus status,
+            Pageable pageable);
+
+    @EntityGraph(attributePaths = "lines")
+    @Query("select o from Order o where o.id in :ids order by o.id desc")
+    List<Order> findAllWithLinesByIdIn(@Param("ids") Collection<Long> ids);
+
+    /**
+     * Finds one page of ids of the orders in the given status that no delivery
+     * agent has taken, newest first.
+     */
+    @Query(value = """
+            select o.id from Order o
+            where o.status = :status and o.deliveryAgent is null
+            order by o.id desc
+            """, countQuery = """
+            select count(o) from Order o
+            where o.status = :status and o.deliveryAgent is null
+            """)
+    Page<Long> findUnassignedIds(@Param("status") OrderStatus status, Pageable pageable);
+
+    /**
+     * Finds one page of ids of the delivery agent's orders in one of the given
+     * statuses, newest first.
+     */
+    @Query(value = """
+            select o.id from Order o
+            where o.deliveryAgent.id = :agentId and o.status in :statuses
+            order by o.id desc
+            """, countQuery = """
+            select count(o) from Order o
+            where o.deliveryAgent.id = :agentId and o.status in :statuses
+            """)
+    Page<Long> findIdsByDeliveryAgentId(@Param("agentId") Long agentId,
+            @Param("statuses") Collection<OrderStatus> statuses, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"restaurant", "deliveryAddress", "deliveryAddress.postalCode", "lines"})
+    @Query("select o from Order o where o.id in :ids order by o.id desc")
+    List<Order> findAllForDeliveryByIdIn(@Param("ids") Collection<Long> ids);
 
     @Query("""
             select new mtogo.feature.order.data.BonusDelivery(o.total, o.commission, c.changedAt, f.deliveryRating)

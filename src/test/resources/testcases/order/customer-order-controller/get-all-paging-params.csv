@@ -1,0 +1,11 @@
+page,size,expected,reason
+0,NULL,400,"BVA: page 0 is below the first page"
+1,NULL,200,"BVA: page 1 is the first page, with 10 orders by default"
+2,NULL,200,"BVA: page 2 follows the first page"
+abc,NULL,400,"EP: a page that is not a number is refused"
+1,0,400,"BVA: size 0 is below the minimum of 1"
+1,1,200,"BVA: size 1 is the minimum"
+1,2,200,"BVA: size 2 is above the minimum"
+1,49,200,"BVA: size 49 is below the maximum"
+1,50,200,"BVA: size 50 is the maximum"
+1,51,400,"BVA: size 51 is above the maximum of 50"

@@ -1,0 +1,5 @@
+query,expected,reason
+NONE,ARRAY,"EP: a request without parameters answers with every order as before"
+size=1,ARRAY,"EP: a size without a page is ignored"
+view=DELIVERED,ARRAY,"EP: a view without a page is ignored"
+page=1&view=UNASSIGNED,PAGE,"EP: a page answers with one page of orders"

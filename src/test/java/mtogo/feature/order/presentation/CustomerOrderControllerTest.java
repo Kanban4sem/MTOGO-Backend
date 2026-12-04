@@ -1,6 +1,7 @@
 package mtogo.feature.order.presentation;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -10,6 +11,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
 import mtogo.feature.order.OrderTestData;
 import mtogo.feature.order.domain.OrderService;
@@ -64,6 +66,20 @@ class CustomerOrderControllerTest extends OrderTestData
     }
 
     @Test
+    @DisplayName("API contract - the customer's list documents its page and PageDTO response, not the deprecated full list")
+    void getAllContract()
+    {
+        JsonPath docs = given().port(port).get("/v3/api-docs").then().statusCode(200).extract().jsonPath();
+        String operation = "paths.'" + ORDERS_PATH + "'.get.";
+
+        assertThat(docs.getString(operation + "summary"), startsWith("List one page"));
+        assertThat(docs.getList(operation + "parameters.name"), hasItems("page", "size"));
+        assertThat(docs.getString(operation + "responses.'200'.content.'*/*'.schema.$ref"), containsString("PageDTO"));
+        assertThat(docs.getString(operation + "responses.'400'.content.'application/problem+json'.schema.$ref"),
+                containsString("ValidationProblemDTO"));
+    }
+
+    @Test
     @DisplayName("Get by id - details include the placed time, total, order line snapshots and the order's own delivery address")
     void getByIdReturnsDetails()
     {
@@ -100,19 +116,74 @@ class CustomerOrderControllerTest extends OrderTestData
                 .body("statusName.english", is(englishName));
     }
 
-    @ParameterizedTest(name = "[{index}] {2}")
+    @ParameterizedTest(name = "[{index}] {3}")
     @CsvFileSource(resources = "/testcases/order/customer-order-controller/get-all-access.csv", numLinesToSkip = 1)
-    @DisplayName("Get all - only customers can list their orders, including an empty list")
-    void getAllAccess(String role, int expected, String reason)
+    @DisplayName("Get all - only customers can list their orders, paged or not, including an empty list")
+    void getAllAccess(String role, boolean paged, int expected, String reason)
     {
         RequestSpecification request = requestForRole(port, role);
-
-        if (expected == 200)
+        if (paged)
         {
-            request.get(ORDERS_PATH).then().statusCode(expected).body("size()", is(0));
+            request.queryParam("page", 1);
+        }
+
+        var response = request.get(ORDERS_PATH).then().statusCode(expected);
+        if (expected != 200)
+        {
+            response.contentType("application/problem+json");
+        } else if (paged)
+        {
+            response.body("items.size()", is(0)).body("totalItems", is(0)).body("totalPages", is(0));
         } else
         {
-            request.get(ORDERS_PATH).then().statusCode(expected).contentType("application/problem+json");
+            response.body("size()", is(0));
+        }
+    }
+
+    @ParameterizedTest(name = "[{index}] {3}")
+    @CsvFileSource(resources = "/testcases/order/customer-order-controller/get-all-paging-params.csv", numLinesToSkip = 1, nullValues = "NULL")
+    @DisplayName("Get all - a page is from 1, with a size from 1 to 50 and 10 by default")
+    void getAllPagingParams(String page, String size, int expected, String reason)
+    {
+        long customerId = customer();
+        long itemId = item(menu(restaurant("Lunch restaurant", true), "Lunch", true), "Kebab", true);
+        place(customerId, itemId);
+        RequestSpecification request = request(port, customerId).queryParam("page", page);
+        if (size != null)
+        {
+            request.queryParam("size", size);
+        }
+
+        var response = request.get(ORDERS_PATH).then().statusCode(expected);
+        if (expected == 200)
+        {
+            response.body("page", is(Integer.parseInt(page)))
+                    .body("size", is(size == null ? 10 : Integer.parseInt(size))).body("totalItems", is(1));
+        } else
+        {
+            response.contentType("application/problem+json").body("status", is(expected));
+        }
+    }
+
+    @ParameterizedTest(name = "[{index}] {2}")
+    @CsvFileSource(resources = "/testcases/order/customer-order-controller/get-all-transition.csv", numLinesToSkip = 1)
+    @DisplayName("Get all - without a page, the list holds every order as before and ignores the size")
+    void getAllTransition(String query, String expected, String reason)
+    {
+        long customerId = customer();
+        long itemId = item(menu(restaurant("Lunch restaurant", true), "Lunch", true), "Kebab", true);
+        long firstOrderId = place(customerId, itemId).id();
+        long latestOrderId = place(customerId, itemId).id();
+
+        var response = request(port, customerId).get(query.equals("NONE") ? ORDERS_PATH : ORDERS_PATH + "?" + query)
+                .then().statusCode(200);
+        if (expected.equals("PAGE"))
+        {
+            response.body("items.id", contains((int) latestOrderId, (int) firstOrderId)).body("page", is(1))
+                    .body("size", is(10)).body("totalItems", is(2)).body("totalPages", is(1));
+        } else
+        {
+            response.body("id", contains((int) latestOrderId, (int) firstOrderId));
         }
     }
 

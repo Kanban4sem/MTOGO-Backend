@@ -1,5 +1,9 @@
-role,expected,reason
-ANONYMOUS,401,"Decision table: authentication is required"
-RESTAURANT,403,"Decision table: a restaurant cannot list customer orders"
-DELIVERY_AGENT,403,"Decision table: a delivery agent cannot list customer orders"
-CUSTOMER,200,"Decision table: a customer with no orders sees an empty list"
+role,paged,expected,reason
+ANONYMOUS,false,401,"Decision table: authentication is required"
+RESTAURANT,false,403,"Decision table: a restaurant cannot list customer orders"
+DELIVERY_AGENT,false,403,"Decision table: a delivery agent cannot list customer orders"
+CUSTOMER,false,200,"Decision table: a customer with no orders sees an empty list"
+ANONYMOUS,true,401,"Decision table: authentication is required for a page"
+RESTAURANT,true,403,"Decision table: a restaurant cannot list a page of customer orders"
+DELIVERY_AGENT,true,403,"Decision table: a delivery agent cannot list a page of customer orders"
+CUSTOMER,true,200,"Decision table: a customer with no orders sees an empty page"
